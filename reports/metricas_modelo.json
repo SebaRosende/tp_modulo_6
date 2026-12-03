@@ -1,0 +1,45 @@
+{
+  "dataset": {
+    "fuente": "sintético (data/generate_data.py)",
+    "n_total": 4000,
+    "n_train": 3200,
+    "n_test": 800,
+    "prevalencia_total": 0.192,
+    "target": "neumonia (0/1)"
+  },
+  "umbral": 0.5,
+  "mejores_hiperparametros": {
+    "rf__max_depth": null,
+    "rf__min_samples_leaf": 1,
+    "rf__n_estimators": 100
+  },
+  "f1_cv_train": 0.8616312426290929,
+  "test_random_forest": {
+    "accuracy": 0.935,
+    "precision": 0.8227848101265823,
+    "recall": 0.8441558441558441,
+    "f1": 0.8333333333333334,
+    "roc_auc": 0.9744280487314543,
+    "brier": 0.045088249999999996,
+    "matriz_confusion": {
+      "tn": 618,
+      "fp": 28,
+      "fn": 24,
+      "tp": 130
+    }
+  },
+  "test_baseline_regresion_logistica": {
+    "accuracy": 0.90875,
+    "precision": 0.7076923076923077,
+    "recall": 0.8961038961038961,
+    "f1": 0.7908309455587392,
+    "roc_auc": 0.9616521249648184,
+    "brier": 0.07106586918897992,
+    "matriz_confusion": {
+      "tn": 589,
+      "fp": 57,
+      "fn": 16,
+      "tp": 138
+    }
+  }
+}

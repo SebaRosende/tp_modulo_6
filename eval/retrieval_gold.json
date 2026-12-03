@@ -1,0 +1,8 @@
+[
+ {"paciente_id": "P001", "relevantes": ["N002"]},
+ {"paciente_id": "P002", "relevantes": []},
+ {"paciente_id": "P003", "relevantes": []},
+ {"paciente_id": "P004", "relevantes": ["N011"]},
+ {"paciente_id": "P005", "relevantes": ["N015"]},
+ {"paciente_id": "P006", "relevantes": []}
+]

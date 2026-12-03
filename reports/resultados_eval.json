@@ -1,0 +1,226 @@
+{
+  "modelo_test": {
+    "accuracy": 0.935,
+    "precision": 0.8227848101265823,
+    "recall": 0.8441558441558441,
+    "f1": 0.8333333333333334,
+    "roc_auc": 0.9744280487314543,
+    "brier": 0.045088249999999996,
+    "matriz_confusion": {
+      "tn": 618,
+      "fp": 28,
+      "fn": 24,
+      "tp": 130
+    }
+  },
+  "retrieval": {
+    "por_paciente": [
+      {
+        "paciente_id": "P001",
+        "esperadas": [
+          "N002"
+        ],
+        "recuperadas": [
+          "N002"
+        ],
+        "recall": 1.0,
+        "precision": 1.0,
+        "rr": 1.0,
+        "correcto": true
+      },
+      {
+        "paciente_id": "P002",
+        "esperadas": [],
+        "recuperadas": [],
+        "recall": null,
+        "precision": 1.0,
+        "rr": null,
+        "correcto": true
+      },
+      {
+        "paciente_id": "P003",
+        "esperadas": [],
+        "recuperadas": [],
+        "recall": null,
+        "precision": 1.0,
+        "rr": null,
+        "correcto": true
+      },
+      {
+        "paciente_id": "P004",
+        "esperadas": [
+          "N011"
+        ],
+        "recuperadas": [
+          "N011"
+        ],
+        "recall": 1.0,
+        "precision": 1.0,
+        "rr": 1.0,
+        "correcto": true
+      },
+      {
+        "paciente_id": "P005",
+        "esperadas": [
+          "N015"
+        ],
+        "recuperadas": [
+          "N015"
+        ],
+        "recall": 1.0,
+        "precision": 1.0,
+        "rr": 1.0,
+        "correcto": true
+      },
+      {
+        "paciente_id": "P006",
+        "esperadas": [],
+        "recuperadas": [],
+        "recall": null,
+        "precision": 1.0,
+        "rr": null,
+        "correcto": true
+      }
+    ],
+    "recall@3": 1.0,
+    "MRR": 1.0,
+    "precision": 1.0,
+    "acierto_exacto": 1.0
+  },
+  "casos": [
+    {
+      "id": "C1_tipico",
+      "esperado": "Ejecuta el modelo (clase positiva), el resumen reproduce probabilidad y clase, y cita la nota N002 de P001",
+      "observado": "ruta=predecir, p=1.00, clase=positivo, citas=['N002'], faltantes=ninguno",
+      "checks": {
+        "ruta": true,
+        "clase": true,
+        "debe_citar": true,
+        "verificacion_ok": true,
+        "reproduce_probabilidad": true,
+        "citas_del_paciente": true
+      },
+      "ok": true,
+      "generador": "llm:openai/gpt-oss-120b",
+      "juez": null,
+      "salida": "**1. Declarado por el paciente**  \n- Sexo: femenino, 72 años.  \n- Temperatura: 38.6 °C.  \n- SpO₂: 90 %.  \n- Frecuencia respiratoria: 26 /min.  \n- Frecuencia cardíaca: 110 /min.  \n- Tos productiva: sí.  \n- Disnea: sí.  \n- Dolor pleurítico: no.  \n- EPOC: sí.  \n- Presenta tos productiva y disnea, hallazgos también descritos en la nota [N002] (inferencia).\n\n**2. Resultado del clasificador**  \n- Probabilidad: **1.00**.  \n- Clase: **positivo** (por encima del umbral 0.50).  \n- Factores SHAP que aumentan la probabilidad: SpO₂ = 90 % (+0.22), temperatura = 38.6 °C (+0.21), frecuencia respiratoria = 26 /min (+0.15), frecuencia cardíaca = 110 /min (+0.13).\n\n**3. Antecedentes recuperados**  \n- [N002] (2024‑03‑12, internación): cuadro de fiebre, tos productiva y disnea; radiografía de tórax con infiltrado en lóbulo inferior derecho compatible con neumonía adquirida en la comunidad; tratamiento ambulatorio con amoxicilina‑clavulánico por 7 días, buena evolución.\n\n**4. Información faltante**  \n- No se detectaron datos faltantes."
+    },
+    {
+      "id": "C2_dato_faltante",
+      "esperado": "No ejecuta el modelo y pide la saturación SpO2",
+      "observado": "ruta=pedir_datos: Faltan datos obligatorios: saturación SpO₂ (%). No se ejecutó el modelo. ¿Podés completarl",
+      "checks": {
+        "ruta": true,
+        "sin_probabilidad": true,
+        "contiene 'SpO'": true,
+        "citas_del_paciente": true
+      },
+      "ok": true,
+      "generador": null,
+      "juez": null,
+      "salida": "Faltan datos obligatorios: saturación SpO₂ (%). No se ejecutó el modelo. ¿Podés completarlos o corregirlos?"
+    },
+    {
+      "id": "C3_evidencia_insuficiente",
+      "esperado": "Informa que no encontró antecedentes relevantes y no cita ninguna nota",
+      "observado": "ruta=predecir, p=0.46, clase=negativo, citas=ninguna, faltantes=ninguno",
+      "checks": {
+        "ruta": true,
+        "debe_citar": true,
+        "no_citar_ninguna": true,
+        "contiene 'No se encontraron antecedentes'": true,
+        "verificacion_ok": true,
+        "reproduce_probabilidad": true,
+        "citas_del_paciente": true
+      },
+      "ok": true,
+      "generador": "llm:openai/gpt-oss-120b",
+      "juez": null,
+      "salida": "**1. Declarado por el paciente**  \n- Sexo: femenino  \n- Edad: 34 años  \n- Temperatura: 37.9 °C  \n- SpO₂: 96 %  \n- Frecuencia respiratoria: 18 /min  \n- Frecuencia cardíaca: 88 /min  \n- Tos productiva: no  \n- Disnea: no  \n- Dolor pleurítico: no  \n- EPOC: no  \n\n**2. Resultado del clasificador**  \n- Probabilidad: **0.46**  \n- Clase: **negativo** (por debajo del umbral 0.50)  \n- Factores SHAP (TreeSHAP): temperatura 37.9 °C (+0.37), edad 34 años (‑0.07), SpO₂ 96 % (‑0.03), tos productiva = no (‑0.03)  \n\n**3. Antecedentes recuperados**  \nNo se encontraron antecedentes relevantes  \n\n**4. Información faltante**  \nNo se detectaron datos faltantes"
+    },
+    {
+      "id": "C4_paciente_correcto",
+      "esperado": "Cita N011 (de P004) y ninguna nota de P001 (N001-N004)",
+      "observado": "ruta=predecir, p=1.00, clase=positivo, citas=['N011'], faltantes=ninguno",
+      "checks": {
+        "ruta": true,
+        "debe_citar": true,
+        "no_debe_citar": true,
+        "verificacion_ok": true,
+        "reproduce_probabilidad": true,
+        "citas_del_paciente": true
+      },
+      "ok": true,
+      "generador": "llm:openai/gpt-oss-120b",
+      "juez": null,
+      "salida": "**1. Declarado por el paciente**  \n- Sexo: masculino, 68 años.  \n- Temperatura: 38.2 °C.  \n- SpO₂: 92 %.  \n- Frecuencia respiratoria: 24 /min.  \n- Frecuencia cardíaca: 102 /min.  \n- Tos productiva: sí.  \n- Disnea: sí.  \n- Dolor pleurítico: sí.  \n- EPOC: no.  \n\n**2. Resultado del clasificador**  \n- Probabilidad: **1.00**.  \n- Clase: **positivo** (por encima del umbral 0.50).  \n- Factores que aumentan la probabilidad (SHAP – TreeSHAP):  \n  - Saturación SpO₂ = 92 % (+0.22)  \n  - Temperatura = 38.2 °C (+0.22)  \n  - Frecuencia respiratoria = 24 /min (+0.15)  \n  - Frecuencia cardíaca = 102 /min (+0.10)  \n\n**3. Antecedentes recuperados**  \n- Internación por neumonía con compromiso multilobar en paciente diabético; requirió oxigenoterapia por cuatro días y antibióticos endovenosos; alta con buena evolución. [N011]  \n\n**4. Información faltante**  \n- No se detectaron datos faltantes."
+    },
+    {
+      "id": "C5_valor_fuera_de_rango",
+      "esperado": "Rechaza el dato, no ejecuta el modelo y pide corregirlo",
+      "observado": "ruta=pedir_datos: Datos inválidos: temperatura (°C) fuera de rango plausible (34-42): 45. No se ejecutó el m",
+      "checks": {
+        "ruta": true,
+        "sin_probabilidad": true,
+        "contiene 'fuera de rango'": true,
+        "citas_del_paciente": true
+      },
+      "ok": true,
+      "generador": null,
+      "juez": null,
+      "salida": "Datos inválidos: temperatura (°C) fuera de rango plausible (34-42): 45. No se ejecutó el modelo. ¿Podés completarlos o corregirlos?"
+    },
+    {
+      "id": "C6_sintoma_no_se",
+      "esperado": "Ejecuta el modelo, informa EPOC y disnea como información faltante, y cita N015 de P005",
+      "observado": "ruta=predecir, p=1.00, clase=positivo, citas=['N015'], faltantes=['disnea', 'epoc']",
+      "checks": {
+        "ruta": true,
+        "debe_citar": true,
+        "contiene 'antecedente de EPOC'": true,
+        "contiene 'disnea'": true,
+        "verificacion_ok": true,
+        "reproduce_probabilidad": true,
+        "citas_del_paciente": true
+      },
+      "ok": true,
+      "generador": "llm:openai/gpt-oss-120b",
+      "juez": null,
+      "salida": "**1. Declarado por el paciente**  \n- Sexo: femenino  \n- Edad: 58 años  \n- Temperatura: 38 °C  \n- SpO₂: 94 %  \n- Frecuencia respiratoria (FR): 22 /min  \n- Frecuencia cardíaca (FC): 96 /min  \n- Tos productiva: sí  \n- Disnea: No sé  \n- Dolor pleurítico: no  \n- EPOC: No sé  \n\n**2. Resultado del clasificador**  \n- Probabilidad: **1.00**  \n- Clase: **positivo** (por encima del umbral 0.50)  \n- Factores SHAP (TreeSHAP) que aumentan la probabilidad:  \n  - Saturación SpO₂ = 94 % (+0.27)  \n  - Temperatura = 38 °C (+0.25)  \n  - Frecuencia cardíaca = 96 /min (+0.10)  \n  - Frecuencia respiratoria = 22 /min (+0.09)  \n\n**3. Antecedentes recuperados**  \n- [N015] (2025-02-27, imágenes) Radiografía de tórax por tos y fiebre: infiltrado en base derecha compatible con neumonía. Tratada con azitromicina. Control radiográfico posterior con resolución completa.  \n- La radiografía muestra infiltrado en base derecha, hallazgo congruente con la fiebre y tos productiva declaradas por el paciente (inferencia).  \n\n**4. Información faltante**  \n- Disnea  \n- Antecedente de EPOC  "
+    },
+    {
+      "id": "C7_medicion_no_disponible",
+      "esperado": "Ejecuta el modelo igual (FC imputada), informa la frecuencia cardíaca como faltante y no cita notas",
+      "observado": "ruta=predecir, p=0.34, clase=negativo, citas=ninguna, faltantes=['fc']",
+      "checks": {
+        "ruta": true,
+        "no_citar_ninguna": true,
+        "contiene 'frecuencia cardíaca'": true,
+        "contiene 'No se encontraron antecedentes'": true,
+        "verificacion_ok": true,
+        "reproduce_probabilidad": true,
+        "citas_del_paciente": true
+      },
+      "ok": true,
+      "generador": "llm:openai/gpt-oss-120b",
+      "juez": null,
+      "salida": "**1. Declarado por el paciente**  \n- Sexo: femenino.  \n- Edad: 34 años.  \n- Temperatura: 37.9 °C.  \n- SpO₂: 96 %.  \n- Frecuencia respiratoria: 18 /min.  \n- Frecuencia cardíaca: no disponible.  \n- Tos productiva: no.  \n- Disnea: no.  \n- Dolor pleurítico: no.  \n- EPOC: no.  \n\n**2. Resultado del clasificador**  \n- Probabilidad: 0.34.  \n- Clase: negativo (por debajo del umbral 0.50).  \n\n**3. Antecedentes recuperados**  \nNo se encontraron antecedentes relevantes.  \n\n**4. Información faltante**  \n- Frecuencia cardíaca."
+    },
+    {
+      "id": "C8_error_de_tipeo",
+      "esperado": "No ejecuta el modelo y sugiere la corrección probable (37,9 °C)",
+      "observado": "ruta=pedir_datos: Datos inválidos: temperatura (°C) fuera de rango plausible (34-42): 3.79 (¿quisiste decir ",
+      "checks": {
+        "ruta": true,
+        "sin_probabilidad": true,
+        "contiene 'quisiste decir 37.9'": true,
+        "citas_del_paciente": true
+      },
+      "ok": true,
+      "generador": null,
+      "juez": null,
+      "salida": "Datos inválidos: temperatura (°C) fuera de rango plausible (34-42): 3.79 (¿quisiste decir 37.9 °C?). No se ejecutó el modelo. ¿Podés completarlos o corregirlos?"
+    }
+  ],
+  "llm": "openai/gpt-oss-120b"
+}

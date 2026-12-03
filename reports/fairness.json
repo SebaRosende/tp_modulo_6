@@ -1,0 +1,67 @@
+{
+  "umbral": 0.5,
+  "n_test": 800,
+  "sexo": {
+    "F": {
+      "n": 400,
+      "prevalencia": 0.1825,
+      "tasa_seleccion": 0.1825,
+      "recall_TPR": 0.8493150684931506,
+      "FPR": 0.03363914373088685,
+      "precision": 0.8493150684931506,
+      "positivos_reales": 73
+    },
+    "M": {
+      "n": 400,
+      "prevalencia": 0.2025,
+      "tasa_seleccion": 0.2125,
+      "recall_TPR": 0.8395061728395061,
+      "FPR": 0.05329153605015674,
+      "precision": 0.8,
+      "positivos_reales": 81
+    }
+  },
+  "franja": {
+    "18-44": {
+      "n": 296,
+      "prevalencia": 0.08108108108108109,
+      "tasa_seleccion": 0.09121621621621621,
+      "recall_TPR": 0.875,
+      "FPR": 0.022058823529411766,
+      "precision": 0.7777777777777778,
+      "positivos_reales": 24
+    },
+    "45-64": {
+      "n": 299,
+      "prevalencia": 0.1605351170568562,
+      "tasa_seleccion": 0.1705685618729097,
+      "recall_TPR": 0.8333333333333334,
+      "FPR": 0.043824701195219126,
+      "precision": 0.7843137254901961,
+      "positivos_reales": 48
+    },
+    "65+": {
+      "n": 205,
+      "prevalencia": 0.4,
+      "tasa_seleccion": 0.3902439024390244,
+      "recall_TPR": 0.8414634146341463,
+      "FPR": 0.08943089430894309,
+      "precision": 0.8625,
+      "positivos_reales": 82
+    }
+  },
+  "brechas": {
+    "sexo": {
+      "max_diff_recall": 0.009808895653644512,
+      "max_diff_FPR": 0.019652392319269893
+    },
+    "franja": {
+      "max_diff_recall": 0.04166666666666663,
+      "max_diff_FPR": 0.06737207077953132
+    }
+  },
+  "fairlearn": {
+    "sexo": 0.019652392319269893,
+    "franja": 0.06737207077953132
+  }
+}

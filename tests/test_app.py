@@ -1,0 +1,120 @@
+"""Prueba de la interfaz sin navegador (streamlit.testing.AppTest): recorre las pantallas con un caso con
+antecedentes, una corrección de dato, un caso problemático y el chat. Ejecutar: python -m tests.test_app"""
+import os
+from pathlib import Path
+os.environ["LLM_API_KEY"] = ""      # los tests de interfaz usan la plantilla (sin costo ni variabilidad del LLM)
+from streamlit.testing.v1 import AppTest
+
+APP = str(Path(__file__).resolve().parents[1] / "app.py")
+
+T = 180
+
+def _app():
+    at = AppTest.from_file(APP, default_timeout=T); at.run(); assert not at.exception, at.exception
+    return at
+
+def _btn(at, texto):
+    return next(b for b in at.button if b.label.startswith(texto))
+
+def _ok(at):
+    assert not at.exception, [e.value for e in at.exception]
+
+def _md(at):
+    return "\n".join(m.value for m in at.markdown)
+
+def pac(at, pid):
+    sb = at.sidebar.selectbox(key="paciente")
+    sb.set_value(next(o for o in sb.options if o.startswith(pid))).run(); _ok(at)
+
+def ir(at, pantalla, variante="A"):
+    at.sidebar.radio(key="pantalla").set_value(pantalla).run(); _ok(at)
+    at.sidebar.radio(key=f"var_{pantalla}").set_value(variante).run(); _ok(at)
+
+def test_caso_con_antecedentes():
+    """P001 (con antecedentes): ejemplo -> revisión del médico -> predicción -> 3 vistas + explicabilidad."""
+    at = _app()
+    pac(at, "P001")
+    _btn(at.sidebar, "Cargar ejemplo").click().run(); _ok(at)
+    assert at.sidebar.radio(key="pantalla").value == "Médico"
+    assert any("Revisión previa a la predicción" in s.value for s in at.subheader)     # aún no hay predicción
+    _btn(at, "Confirmar datos y ejecutar predicción").click().run(); _ok(at)
+    md = _md(at)
+    assert "Resumen para revisión" in md and "N002" in md and "Alergias a medicamentos" in md
+    for v in ("B", "C"):
+        ir(at, "Médico", v)
+    assert "Verificación automática" in _md(at)
+    _btn(at, "Marcar como revisado").click().run(); _ok(at)
+    assert any("Revisado por el profesional" in s.value for s in at.success)
+    for v in "ABCD":
+        ir(at, "Explicabilidad", v)
+    ir(at, "Explicabilidad", "A")
+    assert any("Comprobación" in s.value for s in at.success)                          # base + aportes = predicción
+
+def test_caso_sin_antecedentes_con_correccion():
+    """P003 (sin antecedentes): 3,79 °C -> sugerencia 37,9 -> envío; FC sin medir -> el modelo corre igual."""
+    at = _app()
+    pac(at, "P003")
+    _btn(at.sidebar, "Cargar ejemplo").click().run(); _ok(at)
+    assert at.sidebar.radio(key="pantalla").value == "Paciente"                         # hay un dato a corregir
+    _btn(at, "¿Quisiste decir 37,9").click().run(); _ok(at)
+    _btn(at, "Enviar al equipo médico").click().run(); _ok(at)
+    ir(at, "Médico", "A")
+    assert "corregido" in _md(at)
+    _btn(at, "Confirmar datos y ejecutar predicción").click().run(); _ok(at)
+    md = _md(at)
+    assert "No se encontraron antecedentes relevantes" in md and "frecuencia cardíaca" in md
+
+def test_dato_obligatorio_faltante():
+    """P002: sin SpO₂ el médico ve el aviso y el modelo no se ejecuta."""
+    at = _app()
+    pac(at, "P002")
+    _btn(at.sidebar, "Cargar ejemplo").click().run(); _ok(at)
+    assert any("SpO" in w.value for w in at.warning)
+    _btn(at, "Confirmar datos y ejecutar predicción").click().run(); _ok(at)
+    assert any("No se ejecutó el modelo" in w.value for w in at.warning)
+    ir(at, "Explicabilidad", "A")
+    assert any("Todavía no hay una predicción" in i.value for i in at.info)
+
+def test_volver_a_predecir():
+    """El médico completa la SpO₂ que faltaba, predice, vuelve a revisar (conserva lo editado), cambia y re-predice."""
+    at = _app()
+    pac(at, "P002")
+    _btn(at.sidebar, "Cargar ejemplo").click().run(); _ok(at)
+    campo = lambda: next(x.key for x in at.text_input if "Saturación" in x.label)
+    at.text_input(key=campo()).set_value("91").run(); _ok(at)
+    _btn(at, "Confirmar datos y ejecutar predicción").click().run(); _ok(at)
+    p1 = at.session_state["resultados"]["P002"]["probabilidad"]
+    _btn(at, "Marcar como revisado").click().run(); _ok(at)
+    _btn(at, "← Volver a revisar datos").click().run(); _ok(at)
+    assert at.text_input(key=campo()).value == "91"
+    at.text_input(key=campo()).set_value("97").run(); _ok(at)
+    _btn(at, "Confirmar datos y ejecutar predicción").click().run(); _ok(at)
+    s = at.session_state["resultados"]["P002"]
+    assert s["datos"]["spo2"] == 97 and s["probabilidad"] != p1 and "P002" not in at.session_state["revision"]
+    # Cierre: finalizar la consulta limpia a P002 y deja el formulario vacío del siguiente paciente
+    _btn(at, "Marcar como revisado").click().run(); _ok(at)
+    _btn(at, "Finalizar consulta").click().run(); _ok(at)
+    assert at.sidebar.radio(key="pantalla").value == "Paciente"
+    assert at.sidebar.selectbox(key="paciente").value.startswith("P003")
+    assert "P002" not in at.session_state["fichas"] and "P002" not in at.session_state["resultados"]
+    assert any("Consulta de P002 finalizada" in x.value for x in at.success)
+    assert next(x for x in at.text_input if x.label.startswith("Temperatura")).value == ""
+
+def test_chat():
+    """Chat (P006): valida, repregunta y arma la ficha."""
+    at = _app()
+    pac(at, "P006")
+    ir(at, "Paciente", "B")
+    for r in ["Tos y fiebre desde ayer", "3.86", "Sí", "97", "18", "No lo puedo medir", "No", "No", "No", "No", "Ninguna", "No sé"]:
+        at.chat_input[0].set_value(r).run(); _ok(at)
+    _btn(at, "Enviar al equipo médico").click().run(); _ok(at)
+    ir(at, "Médico", "A")
+    _btn(at, "Confirmar datos y ejecutar predicción").click().run(); _ok(at)
+    md = _md(at)
+    assert "38.6 °C" in md or "38,6" in md, md[:500]
+    assert "frecuencia cardíaca" in md and "alergias a medicamentos" in md
+
+if __name__ == "__main__":
+    for f in (test_caso_con_antecedentes, test_caso_sin_antecedentes_con_correccion, test_dato_obligatorio_faltante, test_volver_a_predecir, test_chat):
+        f(); print("OK", f.__name__)
+    print("tests de interfaz OK")
