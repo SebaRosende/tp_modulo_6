@@ -3,7 +3,7 @@ Uso: python -m eval.run_eval [--llm] [--judge]"""
 import argparse, json, re, sys
 from dotenv import load_dotenv; load_dotenv()
 from pathlib import Path
-from src import llm, nodes, pipeline
+from src import database, llm, nodes, pipeline
 from src.config import REPORTS, ROOT
 from src.rag import NotasRetriever
 
@@ -37,9 +37,7 @@ def chequear(caso, s):
     if s.get("probabilidad") is not None and s["ruta"] == "predecir":   # el resumen reproduce el resultado del modelo
         res["reproduce_probabilidad"] = f"{s['probabilidad']:.2f}" in t
     # las citas deben pertenecer al paciente correcto (según el CSV de notas)
-    import pandas as pd
-    from src.config import DATA
-    notas = pd.read_csv(DATA / "notas_clinicas.csv", dtype=str).set_index("nota_id")["paciente_id"].to_dict()
+    notas = database.list_notes().set_index("nota_id")["paciente_id"].to_dict()
     res["citas_del_paciente"] = all(notas.get(n) == caso["paciente_id"] for n in citadas)
     return res
 

@@ -171,7 +171,7 @@ def revision_controles(pid, s):
         st.button("Finalizar consulta y atender al siguiente paciente", type="primary", key=f"fin_{pid}",
                   on_click=_finalizar, args=(pid,),
                   help="Borra de la pantalla los datos de este paciente y deja el formulario listo para el siguiente. "
-                       "Lo registrado en runs/ se conserva.")
+                       "El registro persistido en SQLite se conserva.")
         return
     modo = st.session_state.get(f"modo_{pid}")
     c = st.columns(3)
@@ -191,7 +191,7 @@ def revision_controles(pid, s):
             estado.guardar_revision(pid, "Resumen editado por el profesional", resumen_editado=nuevo)
             st.session_state.pop(f"modo_{pid}", None); st.rerun()
     elif modo == "incorrecta":
-        com = st.text_input("¿Qué está mal? (opcional, queda en runs/revisiones.jsonl)", key=f"com_{pid}")
+        com = st.text_input("¿Qué está mal? (opcional, queda registrado en SQLite)", key=f"com_{pid}")
         if st.button("Registrar", key=f"savewrong_{pid}"):
             estado.guardar_revision(pid, "Predicción marcada como incorrecta", comentario=com or None)
             st.session_state.pop(f"modo_{pid}", None); st.rerun()

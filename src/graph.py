@@ -21,5 +21,5 @@ def run(paciente_id, datos, usar_llm=False, log=True, extra=None, correcciones=N
     _GRAFO = _GRAFO or build_graph()
     s = _GRAFO.invoke(estado_inicial(paciente_id, datos, usar_llm, extra, correcciones))
     if log:
-        registrar(s)
+        s["consulta_id"] = registrar(s)
     return s

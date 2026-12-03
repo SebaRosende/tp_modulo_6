@@ -9,6 +9,7 @@ from ui.comun import h, html_block, pill
 
 TRI = {"Sí": True, "No": False, "No sé": None}
 TRI_INV = {True: "Sí", False: "No", None: "No sé"}
+MOTIVO_MAX_CHARS = 500
 MEDICIONES = [("temperatura", "Temperatura", "Última medición"), ("spo2", "Saturación (SpO₂)", "Oxímetro de dedo, en reposo"),
               ("fr", "Respiraciones por minuto", "Contá 30 s y multiplicá por 2"), ("fc", "Pulso", "Contá 30 s y multiplicá por 2")]
 SINTOMAS = [("tos_productiva", "Tos con flema"), ("disnea", "Falta de aire"), ("dolor_pleuritico", "Dolor en el pecho al respirar")]
@@ -79,12 +80,14 @@ def ficha_desde_form(pid):
 def render_formulario(pid, fila):
     _init_form(pid, fila)
     st.header("Antes de tu consulta")
-    st.write("Completá lo que puedas. Si no tenés un dato, dejalo vacío: es mejor que adivinar.")
+    st.write("Completá lo que puedas. Si no tenés un dato, dejalo vacío.")
     izq, der = st.columns([2.2, 1])
     with izq:
         with st.container(border=True):
-            st.subheader("Qué te pasa")
-            st.text_area("Contanos con tus palabras", key=k(pid, "motivo"), height=70)
+            st.subheader("Como te sentís?")
+            motivo = st.text_area("Contanos con tus palabras", key=k(pid, "motivo"), height=70,
+                                  max_chars=MOTIVO_MAX_CHARS)
+            st.caption(f"{len(motivo)}/{MOTIVO_MAX_CHARS} caracteres")
             c = st.columns(2)
             c[0].checkbox("Fiebre", key=k(pid, "fiebre"))
             for i, (campo, label) in enumerate(SINTOMAS):
@@ -99,11 +102,14 @@ def render_formulario(pid, fila):
         with st.container(border=True):
             st.subheader("Tu salud en general")
             c = st.columns(3)
-            with c[0]: res["edad"] = _num_field(pid, "edad", "Edad", "")
+            with c[0]:
+                res["edad"] = _num_field(pid, "edad", "Edad del paciente",
+                                         "Precargada de la ficha; corregila si está desactualizada.")
             c[1].selectbox("Sexo", ["F", "M"], key=k(pid, "sexo"))
             with c[2]: st.radio("EPOC o enfisema", list(TRI), key=k(pid, "epoc"), horizontal=True)
             c = st.columns(2)
-            c[0].text_input("Medicación habitual", key=k(pid, "medicacion"))
+            c[0].text_input("Medicación habitual", key=k(pid, "medicacion"),
+                            placeholder="Opcional; escribí «Ninguna» si no tomás")
             c[1].text_input("Alergias a medicamentos", key=k(pid, "alergias"), placeholder="vacío = no sé")
         enviado = estado.ficha(pid) is not None
         if st.button("Reenviar al equipo médico" if enviado else "Enviar al equipo médico", type="primary", key=k(pid, "send")):

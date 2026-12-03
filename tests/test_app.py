@@ -2,7 +2,12 @@
 antecedentes, una corrección de dato, un caso problemático y el chat. Ejecutar: python -m tests.test_app"""
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 os.environ["LLM_API_KEY"] = ""      # los tests de interfaz usan la plantilla (sin costo ni variabilidad del LLM)
+_TEST_DB = TemporaryDirectory()
+os.environ["PRECONSULTA_DB_PATH"] = str(Path(_TEST_DB.name) / "test.sqlite3")
+from src import database
+database.DB_PATH = Path(os.environ["PRECONSULTA_DB_PATH"])
 from streamlit.testing.v1 import AppTest
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
@@ -21,6 +26,21 @@ def _ok(at):
 
 def _md(at):
     return "\n".join(m.value for m in at.markdown)
+
+def test_motivo_tiene_limite_de_caracteres():
+    at = _app()
+    campo = next(x for x in at.text_area if x.label == "Contanos con tus palabras")
+    assert campo.proto.max_chars == 500
+
+def test_historial_muestra_todas_las_notas_y_marca_las_recuperadas():
+    at = _app()
+    pac(at, "P001")
+    _btn(at.sidebar, "Cargar ejemplo").click().run(); _ok(at)
+    _btn(at, "Confirmar datos y ejecutar predicción").click().run(); _ok(at)
+    at.sidebar.radio(key="pantalla").set_value("Historial").run(); _ok(at)
+    md = _md(at)
+    assert all(f"N00{i}" in md for i in range(1, 5))
+    assert "Recuperada por RAG" in md and "No recuperada por RAG" in md
 
 def pac(at, pid):
     sb = at.sidebar.selectbox(key="paciente")
@@ -115,6 +135,6 @@ def test_chat():
     assert "frecuencia cardíaca" in md and "alergias a medicamentos" in md
 
 if __name__ == "__main__":
-    for f in (test_caso_con_antecedentes, test_caso_sin_antecedentes_con_correccion, test_dato_obligatorio_faltante, test_volver_a_predecir, test_chat):
+    for f in (test_motivo_tiene_limite_de_caracteres, test_historial_muestra_todas_las_notas_y_marca_las_recuperadas, test_caso_con_antecedentes, test_caso_sin_antecedentes_con_correccion, test_dato_obligatorio_faltante, test_volver_a_predecir, test_chat):
         f(); print("OK", f.__name__)
     print("tests de interfaz OK")

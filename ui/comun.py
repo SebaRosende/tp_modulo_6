@@ -1,10 +1,9 @@
 """Piezas compartidas de la interfaz: estilos (colores por fuente), chips de fuente, pills, gauge y
 recursos cacheados. Vocabulario único: Paciente (lo declarado) · Clasificador · Historial (notas) · Falta."""
 import html, json, re
-import pandas as pd
 import streamlit as st
-from src import nodes
-from src.config import DATA, REPORTS, THRESHOLD
+from src import database, nodes
+from src.config import REPORTS, THRESHOLD
 
 CSS = """
 <style>
@@ -98,7 +97,7 @@ def global_expl():
 
 @st.cache_data
 def pacientes():
-    return pd.read_csv(DATA / "pacientes.csv")
+    return database.list_patients()
 
 @st.cache_data
 def metricas():

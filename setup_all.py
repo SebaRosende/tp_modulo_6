@@ -4,6 +4,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 for f in ("data/generate_data.py", "data/generate_notes.py"):
     runpy.run_path(f, run_name="__main__")
-from src import fairness, ml
+from src import database, fairness, ml
+database.initialize()
 ml.train(); fairness.analizar()
-print("Listo: modelo en models/, métricas y fairness en reports/. Siguiente: streamlit run app.py  |  python demo.py")
+print("Listo: SQLite en data/, modelo en models/, métricas y fairness en reports/. Siguiente: streamlit run app.py  |  python demo.py")

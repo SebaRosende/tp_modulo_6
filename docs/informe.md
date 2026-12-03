@@ -12,6 +12,8 @@ no diagnostica ni recomienda tratamientos.
   En mayores de 65 la fiebre es menos marcada (presentación atípica) para poder estudiar fairness. Prevalencia: 19 %.
 - **Notas clínicas** (`data/generate_notes.py`): 19 notas de 6 pacientes. Dos pacientes con neumonía previa y notas similares
   (P001, P004) para probar que no se mezclan; tres sin antecedentes de neumonía.
+- El registro de pacientes, las notas clínicas, las consultas y las revisiones se almacenan en SQLite (`data/preconsulta.sqlite3`).
+  Los CSV de pacientes y notas inicializan la base; el CSV tabular de 4000 filas sigue siendo la fuente de entrenamiento del modelo.
 - Limitación: las métricas miden qué tan bien se aprende un proceso inventado, no el desempeño clínico real.
 
 ## 3. Decisiones de implementación

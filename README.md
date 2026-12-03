@@ -20,7 +20,7 @@ flowchart LR
 El modelo **no** se ejecuta cuando el paciente envía: primero el profesional revisa lo declarado (pantalla Médico).
 
 ## Interfaz
-La app de Streamlit tiene tres pantallas con variantes, todas sobre el flujo real (modelo, RAG y verificación); en la barra
+La app de Streamlit tiene cuatro pantallas, todas sobre el flujo real (modelo, RAG y verificación); en la barra
 lateral se elige paciente, pantalla y variante.
 
 | Pantalla | Variante | Qué hace |
@@ -28,21 +28,23 @@ lateral se elige paciente, pantalla y variante.
 | **Paciente** | A · Formulario | Valida cada campo al escribirlo (rango plausible), ofrece «¿Quisiste decir 37,9 °C?», campo vacío = no lo pudo medir. No muestra resultados. |
 | | B · Chat | Entrevista guiada: pregunta de a un dato, valida, repregunta y arma la «Ficha para el médico» (`src/entrevista.py`, determinística). |
 | **Médico** | (paso previo) | **Revisión previa a la predicción**: lo declarado, el estado de cada dato (válido / corregido / falta) y los datos del modelo editables. Recién al confirmar se ejecuta el flujo. |
-| | A · Resumen y evidencia | Resumen en 4 bloques con chips de fuente + paneles Paciente / Clasificador / Historial. Botones Revisado / Editar / Predicción incorrecta (`runs/revisiones.jsonl`). «← Volver a revisar datos» permite corregir y re-predecir; tras la revisión, «Finalizar consulta y atender al siguiente paciente» limpia la sesión de ese paciente. |
+| | A · Resumen y evidencia | Resumen en 4 bloques con chips de fuente + paneles Paciente / Clasificador / Historial. Botones Revisado / Editar / Predicción incorrecta (se guardan en SQLite). «← Volver a revisar datos» permite corregir y re-predecir; tras la revisión, «Finalizar consulta y atender al siguiente paciente» limpia la sesión de ese paciente. |
 | | B · Nota clínica | El mismo resumen como nota, con las notas citadas al margen. |
 | | C · Cómo se generó | Entradas, consulta y umbral del RAG, notas descartadas, instrucciones del generador y la verificación real. |
 | **Explicabilidad** | A · Por variable | SHAP en escala de probabilidad; muestra que base + aportes = predicción. |
 | | B · Reglas | Regla del paciente y árbol sustituto que imita al RandomForest (fidelidad en test). |
 | | C · ¿Qué cambiaría? | Mueve valores y recalcula con el modelo real. |
 | | D · Errores y fairness | Matriz de confusión por subgrupo (sexo, franja etaria) calculada sobre el test. |
+| **Historial** | (sin variante) | Muestra todas las notas clínicas del paciente seleccionado y marca cuáles recuperó el RAG para la consulta actual. |
 
 Enlaces directos: `http://localhost:8501/?screen=medico&v=A&caso=P001&demo=1`
-(`screen` = paciente | medico | explica; `v` = A–D; `caso` = P001–P006; `demo=1` carga la ficha de ejemplo y ejecuta).
+(`screen` = paciente | medico | explica | historial; `v` = A–D cuando corresponde; `caso` = P001–P006; `demo=1` carga la ficha de ejemplo y ejecuta).
 
 ## Frameworks y qué función cumple cada uno
 | Herramienta | Función |
 |---|---|
 | **scikit-learn** | Pipeline de ML (imputación + RandomForest), búsqueda de hiperparámetros, métricas, y TF-IDF del retriever |
+| **SQLite (`sqlite3`)** | Base relacional local para pacientes, notas clínicas, consultas y revisiones; usa el módulo incluido con Python, sin servidor adicional |
 | **LangGraph** | Orquesta el flujo como grafo con estado y ruteo condicional (`src/graph.py`) |
 | **LangChain** (`langchain-openai`) | Llamada al LLM (OpenAI o Groq) para redactar el resumen, opcional |
 | **SHAP** | Explica cada predicción individual (qué variables empujaron la probabilidad) |
@@ -88,13 +90,14 @@ python -m eval.run_eval --judge    # además, LLM-as-a-judge con la rúbrica de 
 python -m tests.test_verificador   # el verificador detecta resúmenes defectuosos y citas a notas descartadas
 python -m tests.test_entrevista    # el chat valida, sugiere correcciones y repregunta
 python -m tests.test_app           # recorre la interfaz sin navegador (streamlit AppTest)
+python -m tests.test_database      # comprueba la base SQLite y el guardado de consultas
 ```
 
 ## Estructura
 ```
 app.py · demo.py · setup_all.py
-src/    config, ml, explain, global_explain, fairness, rag, nodes, pipeline, graph, llm, entrevista, casos
-ui/     comun, estado, paciente, medico, explica        <- pantallas de Streamlit
+src/    config, database, ml, explain, global_explain, fairness, rag, nodes, pipeline, graph, llm, entrevista, casos
+ui/     comun, estado, paciente, medico, explica, historial <- pantallas de Streamlit
 data/   generate_data.py, generate_notes.py, pacientes_sintetico.csv, pacientes.csv, notas_clinicas.csv, test_split.csv
 eval/   cases.json, retrieval_gold.json, judge_prompt.md, run_eval.py
 tests/  test_verificador.py, test_entrevista.py, test_app.py
@@ -104,9 +107,12 @@ docs/   informe.md
 ## Datos y persistencia
 - `data/pacientes_sintetico.csv`: 4000 filas generadas por `data/generate_data.py` (semilla fija).
 - `data/notas_clinicas.csv`: 19 notas simuladas de 6 pacientes (`generate_notes.py`), con `nota_id`, `fecha` y `paciente_id`.
-- Persistencia: archivos CSV/joblib, bitácora de consultas `runs/consultas.jsonl` (incluye las correcciones) y de revisiones
-  del profesional `runs/revisiones.jsonl` (ambas ignoradas por git). No se usa base NoSQL.
+- `data/preconsulta.sqlite3`: SQLite se inicializa desde `pacientes.csv` y `notas_clinicas.csv`; guarda pacientes, notas,
+  cada consulta con ficha, resultado y notas recuperadas, y las revisiones del profesional. Se genera con `setup_all.py`
+  y está ignorada por Git; las consultas y revisiones anteriores que queden en `runs/*.jsonl` no se importan.
+- `data/pacientes_sintetico.csv` permanece como fuente tabular para entrenar y evaluar el modelo.
 
 ## Subir al repositorio
-`models/*.joblib`, `runs/` y `.env` están en `.gitignore`; el modelo se regenera con `python setup_all.py`.
+`models/*.joblib`, `runs/`, `.env` y `data/preconsulta.sqlite3` están en `.gitignore`; el modelo y la base se regeneran
+con `python setup_all.py`.
 Después de validar en tu entorno: `pip freeze > requirements.lock` y commitear ese archivo.

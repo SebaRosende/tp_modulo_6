@@ -7,3 +7,6 @@ runs/
 .streamlit/secrets.toml
 # Guía visual de referencia (no forma parte de la entrega)
 PROTOTYPE-*.html
+docs/info.md
+docs/resumen.md
+data/preconsulta.sqlite3

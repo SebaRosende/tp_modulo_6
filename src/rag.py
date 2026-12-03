@@ -3,7 +3,8 @@ antes de puntuar). Backend por defecto: TF-IDF (sin dependencias ni claves); opc
 import os, numpy as np, pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
-from src.config import DATA, MIN_NOTE_SCORE, TOP_K
+from src import database
+from src.config import MIN_NOTE_SCORE, TOP_K
 
 # Términos de la condición objetivo (neumonía). Se calibró con eval/retrieval_gold.json: términos genéricos como
 # 'tos' o 'fiebre' hacían puntuar notas de bronquitis o rinitis como si fueran antecedentes de neumonía.
@@ -11,7 +12,7 @@ CONSULTA_BASE = "neumonía infiltrado pulmonar antibiótico internación oxigeno
 
 class NotasRetriever:
     def __init__(self, backend=None):
-        self.df = pd.read_csv(DATA / "notas_clinicas.csv", dtype=str)
+        self.df = database.list_notes().sort_values("nota_id").reset_index(drop=True)
         self.backend = backend or os.getenv("RETRIEVER", "tfidf")
         if self.backend == "st":
             from sentence_transformers import SentenceTransformer

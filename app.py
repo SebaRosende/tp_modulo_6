@@ -4,7 +4,7 @@ Uso: streamlit run app.py"""
 import json
 import streamlit as st
 from dotenv import load_dotenv; load_dotenv()
-from ui import estado, explica, medico, paciente
+from ui import estado, explica, historial, medico, paciente
 from ui.comun import css, pacientes
 
 st.set_page_config(page_title="Preconsulta · Neumonía", page_icon="🩺", layout="wide")
@@ -12,7 +12,8 @@ css(); estado.init()
 
 PANTALLAS = {"Paciente": {"A": "Formulario", "B": "Chat"},
              "Médico": {"A": "Resumen y evidencia", "B": "Nota clínica", "C": "Cómo se generó"},
-             "Explicabilidad": {"A": "Por variable", "B": "Reglas", "C": "¿Qué cambiaría?", "D": "Errores y fairness"}}
+             "Explicabilidad": {"A": "Por variable", "B": "Reglas", "C": "¿Qué cambiaría?", "D": "Errores y fairness"},
+             "Historial": {"A": "Notas clínicas"}}
 
 pac = pacientes()
 
@@ -38,7 +39,7 @@ def _query_params():
         return
     st.session_state["_qp"] = True
     q = st.query_params
-    nombres = {"paciente": "Paciente", "medico": "Médico", "explica": "Explicabilidad"}
+    nombres = {"paciente": "Paciente", "medico": "Médico", "explica": "Explicabilidad", "historial": "Historial"}
     pant = nombres.get(q.get("screen", ""))
     if pant:
         st.session_state["pantalla"] = pant
@@ -62,8 +63,11 @@ with st.sidebar:
     pid = st.selectbox("Paciente (caso)", ETIQUETAS, key="paciente").split(" · ")[0]
     st.caption(f"Estado: {_estado_txt(pid)}")
     pantalla = st.radio("Pantalla", list(PANTALLAS), key="pantalla")
-    vars_ = PANTALLAS[pantalla]
-    variante = st.radio("Variante", list(vars_), format_func=lambda v: f"{v} · {vars_[v]}", key=f"var_{pantalla}")
+    if pantalla == "Historial":
+        variante = None
+    else:
+        vars_ = PANTALLAS[pantalla]
+        variante = st.radio("Variante", list(vars_), format_func=lambda v: f"{v} · {vars_[v]}", key=f"var_{pantalla}")
     st.divider()
     st.button("Cargar ejemplo preparado", on_click=_cargar_ejemplo,
               help="Rellena el formulario del paciente con la ficha de ejemplo y la envía al equipo médico "
@@ -80,5 +84,7 @@ if pantalla == "Paciente":
     (paciente.render_formulario if variante == "A" else paciente.render_chat)(pid, fila)
 elif pantalla == "Médico":
     medico.render(pid, fila, variante)
+elif pantalla == "Historial":
+    historial.render(pid)
 else:
     explica.render(pid, fila, variante)

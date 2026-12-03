@@ -1,7 +1,9 @@
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA, MODELS, REPORTS, RUNS = ROOT / "data", ROOT / "models", ROOT / "reports", ROOT / "runs"
+DATA, MODELS, REPORTS = ROOT / "data", ROOT / "models", ROOT / "reports"
+DB_PATH = Path(os.environ.get("PRECONSULTA_DB_PATH", str(DATA / "preconsulta.sqlite3")))
 
 FEATURES = ["edad", "sexo_M", "temperatura", "spo2", "fr", "fc",
             "tos_productiva", "disnea", "dolor_pleuritico", "epoc"]

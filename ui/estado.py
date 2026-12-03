@@ -1,8 +1,7 @@
-"""Estado de la sesión y motor del flujo. Una ficha por paciente: lo que envió (formulario o chat), el resultado del
-flujo y la revisión del profesional. Las revisiones se persisten en runs/revisiones.jsonl (auditoría)."""
+"""Estado de la sesión y motor del flujo. Las consultas y revisiones se conservan en SQLite."""
 import datetime, json, uuid
 import streamlit as st
-from src.config import RUNS
+from src import database
 
 try:
     from src.graph import run as _run; MOTOR = "LangGraph"
@@ -36,20 +35,18 @@ def ejecutar(pid, datos, extra, correcciones, usar_llm):
 def guardar_revision(pid, estado, comentario=None, resumen_editado=None):
     rev = {"estado": estado, "comentario": comentario, "resumen_editado": resumen_editado,
            "ts": datetime.datetime.now().isoformat(timespec="seconds")}
-    st.session_state.revision[pid] = rev
-    RUNS.mkdir(exist_ok=True)
     s = resultado(pid) or {}
-    with open(RUNS / "revisiones.jsonl", "a", encoding="utf-8") as f:
-        f.write(json.dumps({"paciente_id": pid, "probabilidad": s.get("probabilidad"), **rev}, ensure_ascii=False) + "\n")
+    if "consulta_id" not in s:
+        raise RuntimeError(f"No hay una consulta persistida para el paciente {pid}")
+    database.save_review(s["consulta_id"], rev)
+    st.session_state.revision[pid] = rev
 
 def finalizar(pid):
-    """Cierra la consulta: registra el cierre y borra de la sesión todo lo de este paciente (ficha, formulario, chat,
-    resultado, revisión y campos de las pantallas). Lo ya registrado en runs/*.jsonl se conserva."""
-    rev = revision(pid) or {}
-    RUNS.mkdir(exist_ok=True)
-    with open(RUNS / "revisiones.jsonl", "a", encoding="utf-8") as f:
-        f.write(json.dumps({"paciente_id": pid, "estado": "Consulta finalizada", "revision_final": rev.get("estado"),
-                            "ts": datetime.datetime.now().isoformat(timespec="seconds")}, ensure_ascii=False) + "\n")
+    """Cierra la consulta persistida y borra de la sesión los datos temporales del paciente."""
+    s = resultado(pid) or {}
+    if "consulta_id" not in s:
+        raise RuntimeError(f"No hay una consulta persistida para el paciente {pid}")
+    database.finalize_consultation(s["consulta_id"], datetime.datetime.now().isoformat(timespec="seconds"))
     for k in ("fichas", "resultados", "revision", "chats", "etapa"):
         st.session_state[k].pop(pid, None)
     prefijos = tuple(f"{x}_{pid}_" for x in ("pf", "mr", "sim")) + tuple(f"{x}_{pid}" for x in ("modo", "llm", "txt", "com", "grp"))

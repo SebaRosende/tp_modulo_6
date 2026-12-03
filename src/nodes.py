@@ -12,7 +12,7 @@ class Estado(TypedDict, total=False):
     faltantes_req: list; faltantes_med: list; faltantes_opc: list; faltantes_extra: list
     probabilidad: float; clase: str; explicacion: dict
     notas: list; notas_descartadas: list; rag: dict
-    resumen: str; generador: str; verificacion: dict; respuesta: str; ruta: str
+    resumen: str; generador: str; verificacion: dict; respuesta: str; ruta: str; consulta_id: int
 
 _RET, _BUNDLE = None, None
 def retriever():
