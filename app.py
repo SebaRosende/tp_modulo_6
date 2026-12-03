@@ -80,6 +80,8 @@ with st.sidebar:
 fila = pac[pac.paciente_id == pid].iloc[0]
 if st.session_state.get("_aviso"):
     st.success(st.session_state.pop("_aviso"))
+if st.session_state.get("_error"):
+    st.error(st.session_state.pop("_error"))
 if pantalla == "Paciente":
     (paciente.render_formulario if variante == "A" else paciente.render_chat)(pid, fila)
 elif pantalla == "Médico":

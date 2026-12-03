@@ -42,11 +42,20 @@ def guardar_revision(pid, estado, comentario=None, resumen_editado=None):
     st.session_state.revision[pid] = rev
 
 def finalizar(pid):
-    """Cierra la consulta persistida y borra de la sesión los datos temporales del paciente."""
+    """Genera y guarda la nota final antes de cerrar y limpiar la consulta de la sesión."""
     s = resultado(pid) or {}
     if "consulta_id" not in s:
         raise RuntimeError(f"No hay una consulta persistida para el paciente {pid}")
-    database.finalize_consultation(s["consulta_id"], datetime.datetime.now().isoformat(timespec="seconds"))
+    rev = revision(pid) or {}
+    from src import llm, nodes
+    note, generator = llm.generar_nota_consulta(s, rev)
+    database.finalize_consultation(
+        s["consulta_id"],
+        datetime.datetime.now().isoformat(timespec="seconds"),
+        note,
+        generator,
+    )
+    nodes.reset_retriever()
     for k in ("fichas", "resultados", "revision", "chats", "etapa"):
         st.session_state[k].pop(pid, None)
     prefijos = tuple(f"{x}_{pid}_" for x in ("pf", "mr", "sim")) + tuple(f"{x}_{pid}" for x in ("modo", "llm", "txt", "com", "grp"))

@@ -18,6 +18,11 @@ _RET, _BUNDLE = None, None
 def retriever():
     global _RET
     _RET = _RET or NotasRetriever(); return _RET
+
+def reset_retriever():
+    global _RET
+    _RET = None
+
 def bundle():
     global _BUNDLE
     _BUNDLE = _BUNDLE or ml.load(); return _BUNDLE

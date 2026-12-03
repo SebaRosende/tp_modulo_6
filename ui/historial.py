@@ -5,7 +5,6 @@ from ui import estado
 from ui.comun import html_block, note_card
 
 
-@st.cache_data
 def _notas():
     return database.list_notes().to_dict("records")
 

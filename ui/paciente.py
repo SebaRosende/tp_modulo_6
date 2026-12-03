@@ -79,7 +79,7 @@ def ficha_desde_form(pid):
 
 def render_formulario(pid, fila):
     _init_form(pid, fila)
-    st.header("Antes de tu consulta")
+    st.header("Hola!! Antes de tu consulta")
     st.write("Completá lo que puedas. Si no tenés un dato, dejalo vacío.")
     izq, der = st.columns([2.2, 1])
     with izq:
@@ -143,7 +143,7 @@ def _reiniciar_chat(pid):
 
 def render_chat(pid, fila):
     e = _chat(pid, fila)
-    st.header("Antes de tu consulta")
+    st.header("Hola!! Antes de tu consulta")
     st.write("El asistente pregunta de a una cosa, valida cada respuesta y repregunta si algo no cierra.")
     izq, der = st.columns([2.2, 1])
     with izq:

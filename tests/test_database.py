@@ -38,7 +38,12 @@ def test_seeded_registry_and_consultation_lifecycle():
                 "resumen_editado": None,
                 "ts": "2026-12-03T17:00:00",
             })
-            database.finalize_consultation(consultation_id, "2026-12-03T17:05:00")
+            database.finalize_consultation(
+                consultation_id,
+                "2026-12-03T17:05:00",
+                "Nota clínica redactada y verificada por LLM",
+                "llm:test-model",
+            )
 
             saved = database.list_consultations("P001")[0]
             assert saved["consulta_id"] == consultation_id
@@ -47,6 +52,13 @@ def test_seeded_registry_and_consultation_lifecycle():
             assert saved["notas"][0]["nota_id"] == "N002"
             assert saved["notas_descartadas"] == [{"nota_id": "N001", "score": 0.02}]
             assert database.list_reviews(consultation_id)[0]["estado"] == "Revisado por el profesional"
+            patient_notes = database.list_notes("P001")
+            assert len(patient_notes) == 5
+            generated = patient_notes[patient_notes["consulta_id"] == consultation_id].iloc[0]
+            assert generated["nota_id"] == f"N{1_000_000 + consultation_id:07d}"
+            assert generated["tipo"] == "consulta"
+            assert generated["texto"] == "Nota clínica redactada y verificada por LLM"
+            assert generated["generador"] == "llm:test-model"
 
 
 if __name__ == "__main__":

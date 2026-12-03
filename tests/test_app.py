@@ -3,10 +3,11 @@ antecedentes, una corrección de dato, un caso problemático y el chat. Ejecutar
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 os.environ["LLM_API_KEY"] = ""      # los tests de interfaz usan la plantilla (sin costo ni variabilidad del LLM)
 _TEST_DB = TemporaryDirectory()
 os.environ["PRECONSULTA_DB_PATH"] = str(Path(_TEST_DB.name) / "test.sqlite3")
-from src import database
+from src import database, llm
 database.DB_PATH = Path(os.environ["PRECONSULTA_DB_PATH"])
 from streamlit.testing.v1 import AppTest
 
@@ -113,12 +114,24 @@ def test_volver_a_predecir():
     assert s["datos"]["spo2"] == 97 and s["probabilidad"] != p1 and "P002" not in at.session_state["revision"]
     # Cierre: finalizar la consulta limpia a P002 y deja el formulario vacío del siguiente paciente
     _btn(at, "Marcar como revisado").click().run(); _ok(at)
-    _btn(at, "Finalizar consulta").click().run(); _ok(at)
+    with patch.object(llm, "disponible", return_value=True), patch.object(
+        llm, "generar_nota_consulta", return_value=("Nota de prueba generada por LLM", "llm:test-model")
+    ):
+        at.run(); _ok(at)
+        _btn(at, "Finalizar consulta").click().run(); _ok(at)
     assert at.sidebar.radio(key="pantalla").value == "Paciente"
     assert at.sidebar.selectbox(key="paciente").value.startswith("P003")
     assert "P002" not in at.session_state["fichas"] and "P002" not in at.session_state["resultados"]
     assert any("Consulta de P002 finalizada" in x.value for x in at.success)
     assert next(x for x in at.text_input if x.label.startswith("Temperatura")).value == ""
+    saved_notes = database.list_notes("P002")
+    generated = saved_notes[saved_notes["consulta_id"] == s["consulta_id"]].iloc[0]
+    assert generated["texto"] == "Nota de prueba generada por LLM"
+    assert generated["generador"] == "llm:test-model"
+    pac(at, "P002")
+    at.sidebar.radio(key="pantalla").set_value("Historial").run(); _ok(at)
+    assert "Nota de prueba generada por LLM" in _md(at)
+    assert "llm:test-model" in _md(at)
 
 def test_chat():
     """Chat (P006): valida, repregunta y arma la ficha."""

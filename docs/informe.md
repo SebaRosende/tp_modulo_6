@@ -2,9 +2,9 @@
 
 ## 1. Problema, usuarios y alcance
 Antes de una consulta, el paciente completa un formulario. El sistema valida los datos, estima la probabilidad de neumonía
-con un modelo de ML y recupera antecedentes de su historial para entregar un **resumen al profesional**. Usuario del
-resumen: el médico que revisa; usuario del formulario: el paciente. **Alcance:** demostración académica con datos sintéticos;
-no diagnostica ni recomienda tratamientos.
+con un modelo de ML y recupera antecedentes de su historial para entregar un **resumen al profesional**. Al finalizar la
+revisión, un LLM redacta una nota nueva y la guarda en el historial del paciente. **Alcance:** demostración académica con
+datos sintéticos; no diagnostica ni recomienda tratamientos.
 
 ## 2. Fuentes de datos (todas sintéticas)
 - **Tabular** (`data/generate_data.py`): 4000 pacientes. Primero se sortea la condición (probabilidad según edad y EPOC) y
@@ -13,12 +13,15 @@ no diagnostica ni recomienda tratamientos.
 - **Notas clínicas** (`data/generate_notes.py`): 19 notas de 6 pacientes. Dos pacientes con neumonía previa y notas similares
   (P001, P004) para probar que no se mezclan; tres sin antecedentes de neumonía.
 - El registro de pacientes, las notas clínicas, las consultas y las revisiones se almacenan en SQLite (`data/preconsulta.sqlite3`).
-  Los CSV de pacientes y notas inicializan la base; el CSV tabular de 4000 filas sigue siendo la fuente de entrenamiento del modelo.
+  Los CSV de pacientes y notas inicializan la base; al finalizar una consulta se agrega una nota generada por LLM y vinculada
+  a esa consulta. Esa nota queda disponible para el RAG de consultas posteriores. El CSV tabular de 4000 filas sigue siendo la
+  fuente de entrenamiento del modelo.
 - Limitación: las métricas miden qué tan bien se aprende un proceso inventado, no el desempeño clínico real.
 
 ## 3. Decisiones de implementación
 - **Workflow y no agente libre**: el camino (validar → predecir → recuperar → resumir → verificar) es conocido de antemano; se
-  eligió el nivel de agencia más bajo que resuelve el problema (Clase 6). El LLM solo actúa dentro del nodo `resumir`.
+  eligió el nivel de agencia más bajo que resuelve el problema (Clase 6). El LLM redacta el resumen y, al finalizar, la nota
+  clínica basada en la ficha, el clasificador, las notas recuperadas y la revisión profesional.
 - **Datos obligatorios vs opcionales**: edad, sexo y signos vitales son obligatorios (sin ellos no se ejecuta el modelo).
   Los síntomas admiten "No sé": se imputan con la mediana de entrenamiento y se informan como faltantes.
 - **Modelo**: RandomForest con `class_weight=balanced`, imputación dentro del `Pipeline` y split previo a todo preprocesamiento
@@ -28,6 +31,8 @@ no diagnostica ni recomienda tratamientos.
 - **Resumen en tres bloques** (declarado / clasificador / antecedentes) más información faltante. La probabilidad y la clase salen
   del estado y no del LLM; `verificar` comprueba que el resumen las reproduzca, que solo cite notas recuperadas del paciente y que
   nombre los faltantes. Si un resumen del LLM falla la verificación se lo reemplaza por la plantilla.
+- **Nota persistida**: solo se crea al finalizar la revisión. Requiere `LLM_API_KEY`; antes de guardarla se verifica que conserve
+  probabilidad, clase, citas permitidas y datos faltantes. Si el LLM falla, la consulta permanece abierta para reintentar.
 
 ## 4. Extensiones
 - **Explicabilidad (Clase 4)**: SHAP (TreeSHAP) para una predicción individual. Reparte la diferencia entre la probabilidad del

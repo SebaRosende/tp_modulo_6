@@ -1,7 +1,8 @@
 """Pantalla Médico.
 Paso 1 · Revisión previa a la predicción: el profesional ve lo declarado y su validación, confirma o corrige los datos
 (las correcciones quedan registradas) y recién ahí ejecuta el clasificador.
-Paso 2 · Resultado, en tres vistas del mismo resumen: A · Resumen y evidencia, B · Nota clínica, C · Cómo se generó."""
+Paso 2 · Resultado, en tres vistas del mismo resumen: A · Resumen y evidencia, B · Nota clínica, C · Cómo se generó.
+Al finalizar la revisión, el LLM redacta y persiste una nota en el historial del paciente."""
 import re
 import streamlit as st
 from src import llm, nodes
@@ -153,7 +154,11 @@ def panel_resumen(pid, s):
 def _finalizar(pid):
     """Callback (corre antes de dibujar la barra lateral, por eso puede cambiar paciente y pantalla)."""
     from ui.comun import pacientes
-    estado.finalizar(pid)
+    try:
+        estado.finalizar(pid)
+    except llm.NoteGenerationError as exc:
+        st.session_state["_error"] = str(exc)
+        return
     ids = pacientes()["paciente_id"].tolist()
     sig = ids[(ids.index(pid) + 1) % len(ids)]
     fila = pacientes().set_index("paciente_id").loc[sig]
@@ -168,10 +173,13 @@ def revision_controles(pid, s):
         c[0].success(f"{rev['estado']}" + (f" — «{rev['comentario']}»" if rev.get("comentario") else ""))
         if c[1].button("Deshacer", key=f"undo_{pid}"):
             estado.deshacer_revision(pid); st.rerun()
+        if not llm.disponible():
+            st.warning("Configura LLM_API_KEY para generar y guardar la nota clínica al finalizar.")
         st.button("Finalizar consulta y atender al siguiente paciente", type="primary", key=f"fin_{pid}",
                   on_click=_finalizar, args=(pid,),
+                  disabled=not llm.disponible(),
                   help="Borra de la pantalla los datos de este paciente y deja el formulario listo para el siguiente. "
-                       "El registro persistido en SQLite se conserva.")
+                       "La nota generada por el LLM y el registro en SQLite se conservan.")
         return
     modo = st.session_state.get(f"modo_{pid}")
     c = st.columns(3)

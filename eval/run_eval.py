@@ -1,15 +1,29 @@
 """Validación: (1) modelo en test, (2) retrieval Recall@k/MRR/Precision, (3) casos del agente, (4) juez LLM opcional.
 Uso: python -m eval.run_eval [--llm] [--judge]"""
 import argparse, json, re, sys
+from contextlib import contextmanager
 from dotenv import load_dotenv; load_dotenv()
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from src import database, llm, nodes, pipeline
 from src.config import REPORTS, ROOT
 from src.rag import NotasRetriever
 
 EV = ROOT / "eval"
 
-def eval_retrieval():
+
+@contextmanager
+def _benchmark_database():
+    with TemporaryDirectory() as temp_dir, patch.object(database, "DB_PATH", Path(temp_dir) / "eval.sqlite3"):
+        nodes.reset_retriever()
+        try:
+            yield
+        finally:
+            nodes.reset_retriever()
+
+
+def _eval_retrieval():
     r, gold, filas = NotasRetriever(), json.loads((EV / "retrieval_gold.json").read_text(encoding="utf-8")), []
     for g in gold:
         ids = [h["nota_id"] for h in r.buscar(g["paciente_id"])]
@@ -22,6 +36,12 @@ def eval_retrieval():
     con = [f for f in filas if f["recall"] is not None]
     return {"por_paciente": filas, "recall@3": sum(f["recall"] for f in con) / len(con), "MRR": sum(f["rr"] for f in con) / len(con),
             "precision": sum(f["precision"] for f in filas) / len(filas), "acierto_exacto": sum(f["correcto"] for f in filas) / len(filas)}
+
+
+def eval_retrieval():
+    with _benchmark_database():
+        return _eval_retrieval()
+
 
 def chequear(caso, s):
     c, res, t = caso["checks"], {}, s.get("respuesta", "")
@@ -54,16 +74,17 @@ def main():
     if (a.llm or a.judge) and not llm.disponible(): sys.exit("Falta LLM_API_KEY en .env")
     modelo = json.loads((REPORTS / "metricas_modelo.json").read_text(encoding="utf-8"))["test_random_forest"]
     ret = eval_retrieval(); out, L = [], []
-    for caso in json.loads((EV / "cases.json").read_text(encoding="utf-8")):
-        s = pipeline.run(caso["paciente_id"], caso["datos"], usar_llm=a.llm, log=False)
-        chk = chequear(caso, s); ok = all(chk.values())
-        j = juzgar(caso, s) if (a.judge and s["ruta"] == "predecir") else None
-        cit = sorted(set(re.findall(r"\[(N\d+)\]", s.get("respuesta", ""))))
-        obs = (f"ruta={s['ruta']}, p={s['probabilidad']:.2f}, clase={s['clase']}, citas={cit or 'ninguna'}, "
-               f"faltantes={(s.get('faltantes_med', []) + s['faltantes_opc'] + s.get('faltantes_extra', [])) or 'ninguno'}") if s["ruta"] == "predecir" else \
-              f"ruta={s['ruta']}: {s['respuesta'][:90]}"
-        out.append({"id": caso["id"], "esperado": caso["esperado"], "observado": obs, "checks": chk, "ok": ok, "generador": s.get("generador"), "juez": j,
-                    "salida": s.get("respuesta")})
+    with _benchmark_database():
+        for caso in json.loads((EV / "cases.json").read_text(encoding="utf-8")):
+            s = pipeline.run(caso["paciente_id"], caso["datos"], usar_llm=a.llm, log=False)
+            chk = chequear(caso, s); ok = all(chk.values())
+            j = juzgar(caso, s) if (a.judge and s["ruta"] == "predecir") else None
+            cit = sorted(set(re.findall(r"\[(N\d+)\]", s.get("respuesta", ""))))
+            obs = (f"ruta={s['ruta']}, p={s['probabilidad']:.2f}, clase={s['clase']}, citas={cit or 'ninguna'}, "
+                   f"faltantes={(s.get('faltantes_med', []) + s['faltantes_opc'] + s.get('faltantes_extra', [])) or 'ninguno'}") if s["ruta"] == "predecir" else \
+                  f"ruta={s['ruta']}: {s['respuesta'][:90]}"
+            out.append({"id": caso["id"], "esperado": caso["esperado"], "observado": obs, "checks": chk, "ok": ok, "generador": s.get("generador"), "juez": j,
+                        "salida": s.get("respuesta")})
     (REPORTS / "resultados_eval.json").write_text(json.dumps({"modelo_test": modelo, "retrieval": ret, "casos": out,
         "llm": llm.modelo_nombre() if (a.llm or a.judge) else None}, indent=2, ensure_ascii=False), encoding="utf-8")
     L += ["# Resultados de validación", "", "## 1. Modelo de ML (test, datos sintéticos)",

@@ -41,7 +41,9 @@ def initialize():
                 paciente_id TEXT NOT NULL REFERENCES patients(paciente_id),
                 fecha TEXT NOT NULL,
                 tipo TEXT NOT NULL,
-                texto TEXT NOT NULL
+                texto TEXT NOT NULL,
+                consulta_id INTEGER REFERENCES consultations(consulta_id),
+                generador TEXT
             );
             CREATE INDEX IF NOT EXISTS idx_clinical_notes_patient_date
                 ON clinical_notes(paciente_id, fecha);
@@ -82,6 +84,16 @@ def initialize():
                 creada_en TEXT NOT NULL
             );
         """)
+        note_columns = {row["name"] for row in conn.execute("PRAGMA table_info(clinical_notes)")}
+        if "consulta_id" not in note_columns:
+            conn.execute(
+                "ALTER TABLE clinical_notes ADD COLUMN consulta_id INTEGER REFERENCES consultations(consulta_id)"
+            )
+        if "generador" not in note_columns:
+            conn.execute("ALTER TABLE clinical_notes ADD COLUMN generador TEXT")
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_clinical_notes_consultation ON clinical_notes(consulta_id)"
+        )
         conn.executemany(
             """INSERT INTO patients (paciente_id, nombre, sexo, edad) VALUES (?, ?, ?, ?)
                ON CONFLICT(paciente_id) DO UPDATE SET
@@ -111,16 +123,17 @@ def list_notes(paciente_id=None):
     with _connection() as conn:
         if paciente_id is None:
             rows = conn.execute(
-                "SELECT nota_id, paciente_id, fecha, tipo, texto FROM clinical_notes ORDER BY fecha DESC, nota_id"
+                "SELECT nota_id, paciente_id, fecha, tipo, texto, consulta_id, generador "
+                "FROM clinical_notes ORDER BY fecha DESC, nota_id"
             ).fetchall()
         else:
             rows = conn.execute(
-                "SELECT nota_id, paciente_id, fecha, tipo, texto FROM clinical_notes "
+                "SELECT nota_id, paciente_id, fecha, tipo, texto, consulta_id, generador FROM clinical_notes "
                 "WHERE paciente_id = ? ORDER BY fecha DESC, nota_id",
                 (paciente_id,),
             ).fetchall()
     return pd.DataFrame([dict(row) for row in rows],
-                        columns=["nota_id", "paciente_id", "fecha", "tipo", "texto"])
+                        columns=["nota_id", "paciente_id", "fecha", "tipo", "texto", "consulta_id", "generador"])
 
 
 def save_consultation(state):
@@ -163,15 +176,37 @@ def save_review(consulta_id, review):
         )
 
 
-def finalize_consultation(consulta_id, finalized_at):
+def finalize_consultation(consulta_id, finalized_at, note_text, generator):
     initialize()
+    if not note_text or not note_text.strip():
+        raise ValueError("La nota clínica no puede estar vacía")
+    if not generator:
+        raise ValueError("Falta identificar el generador de la nota")
     with _connection() as conn:
+        row = conn.execute(
+            "SELECT paciente_id, ruta FROM consultations WHERE consulta_id = ?",
+            (consulta_id,),
+        ).fetchone()
+        if row is None:
+            raise ValueError(f"No existe la consulta {consulta_id}")
+        if row["ruta"] != "predecir":
+            raise ValueError(f"La consulta {consulta_id} no tiene una predicción para finalizar")
+        nota_id = f"N{1_000_000 + int(consulta_id):07d}"
+        conn.execute(
+            """INSERT INTO clinical_notes
+               (nota_id, paciente_id, fecha, tipo, texto, consulta_id, generador)
+               VALUES (?, ?, ?, 'consulta', ?, ?, ?)
+               ON CONFLICT(consulta_id) DO UPDATE SET
+                   fecha = excluded.fecha, tipo = excluded.tipo, texto = excluded.texto,
+                   generador = excluded.generador""",
+            (nota_id, row["paciente_id"], finalized_at, note_text.strip(), consulta_id, generator),
+        )
         cur = conn.execute(
             "UPDATE consultations SET estado = 'finalizada', finalizada_en = ? WHERE consulta_id = ?",
             (finalized_at, consulta_id),
         )
         if cur.rowcount != 1:
-            raise ValueError(f"No existe la consulta {consulta_id}")
+            raise ValueError(f"No se pudo finalizar la consulta {consulta_id}")
 
 
 def list_consultations(paciente_id):

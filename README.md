@@ -16,6 +16,7 @@ flowchart LR
   D --> E[resumir: plantilla o LLM]
   E --> V[verificar: probabilidad, clase, citas, faltantes]
   V --> G[Resumen para revisión + Revisado / Editar / Predicción incorrecta]
+  G --> H[Al finalizar: LLM redacta y guarda una nota en el historial]
 ```
 El modelo **no** se ejecuta cuando el paciente envía: primero el profesional revisa lo declarado (pantalla Médico).
 
@@ -28,14 +29,14 @@ lateral se elige paciente, pantalla y variante.
 | **Paciente** | A · Formulario | Valida cada campo al escribirlo (rango plausible), ofrece «¿Quisiste decir 37,9 °C?», campo vacío = no lo pudo medir. No muestra resultados. |
 | | B · Chat | Entrevista guiada: pregunta de a un dato, valida, repregunta y arma la «Ficha para el médico» (`src/entrevista.py`, determinística). |
 | **Médico** | (paso previo) | **Revisión previa a la predicción**: lo declarado, el estado de cada dato (válido / corregido / falta) y los datos del modelo editables. Recién al confirmar se ejecuta el flujo. |
-| | A · Resumen y evidencia | Resumen en 4 bloques con chips de fuente + paneles Paciente / Clasificador / Historial. Botones Revisado / Editar / Predicción incorrecta (se guardan en SQLite). «← Volver a revisar datos» permite corregir y re-predecir; tras la revisión, «Finalizar consulta y atender al siguiente paciente» limpia la sesión de ese paciente. |
+| | A · Resumen y evidencia | Resumen en 4 bloques con chips de fuente + paneles Paciente / Clasificador / Historial. Botones Revisado / Editar / Predicción incorrecta (se guardan en SQLite). «← Volver a revisar datos» permite corregir y re-predecir; al finalizar, un LLM redacta la nota clínica y se agrega al historial. |
 | | B · Nota clínica | El mismo resumen como nota, con las notas citadas al margen. |
 | | C · Cómo se generó | Entradas, consulta y umbral del RAG, notas descartadas, instrucciones del generador y la verificación real. |
 | **Explicabilidad** | A · Por variable | SHAP en escala de probabilidad; muestra que base + aportes = predicción. |
 | | B · Reglas | Regla del paciente y árbol sustituto que imita al RandomForest (fidelidad en test). |
 | | C · ¿Qué cambiaría? | Mueve valores y recalcula con el modelo real. |
 | | D · Errores y fairness | Matriz de confusión por subgrupo (sexo, franja etaria) calculada sobre el test. |
-| **Historial** | (sin variante) | Muestra todas las notas clínicas del paciente seleccionado y marca cuáles recuperó el RAG para la consulta actual. |
+| **Historial** | (sin variante) | Muestra todas las notas clínicas del paciente seleccionado, incluidas las notas LLM de consultas finalizadas, y marca cuáles recuperó el RAG para la consulta actual. |
 
 Enlaces directos: `http://localhost:8501/?screen=medico&v=A&caso=P001&demo=1`
 (`screen` = paciente | medico | explica | historial; `v` = A–D cuando corresponde; `caso` = P001–P006; `demo=1` carga la ficha de ejemplo y ejecuta).
@@ -46,7 +47,7 @@ Enlaces directos: `http://localhost:8501/?screen=medico&v=A&caso=P001&demo=1`
 | **scikit-learn** | Pipeline de ML (imputación + RandomForest), búsqueda de hiperparámetros, métricas, y TF-IDF del retriever |
 | **SQLite (`sqlite3`)** | Base relacional local para pacientes, notas clínicas, consultas y revisiones; usa el módulo incluido con Python, sin servidor adicional |
 | **LangGraph** | Orquesta el flujo como grafo con estado y ruteo condicional (`src/graph.py`) |
-| **LangChain** (`langchain-openai`) | Llamada al LLM (OpenAI o Groq) para redactar el resumen, opcional |
+| **LangChain** (`langchain-openai`) | Llamada al LLM (OpenAI o Groq) para redactar el resumen y, al finalizar, la nota clínica que se guarda en el historial |
 | **SHAP** | Explica cada predicción individual (qué variables empujaron la probabilidad) |
 | **fairlearn** | Verificación cruzada de la brecha entre subgrupos (equalized odds) |
 | **Streamlit** | Interfaz de prueba para la cátedra |
@@ -67,9 +68,10 @@ pip install -r requirements.txt
 python setup_all.py                                    # genera datos, entrena el modelo, calcula fairness
 streamlit run app.py                                   # http://localhost:8501
 ```
-El LLM es opcional: sin `LLM_API_KEY` se usa una plantilla determinística. Para habilitarlo, configura esa variable en el
-entorno o crea un `.env` local con `LLM_API_KEY=...`. No se distribuye un `.env.example`; `.env` está ignorado por Git y
-no debe subirse al repositorio.
+El resumen previo puede usar una plantilla determinística si no hay LLM. Para **finalizar una consulta y guardar su nota
+clínica**, sí se requiere `LLM_API_KEY`; sin esa clave, la interfaz no permite finalizar. Configura la variable en el
+entorno o en un `.env` local. No se distribuye un `.env.example`; `.env` está ignorado por Git y no debe subirse al
+repositorio.
 Alternativa sin interfaz: `python demo.py` (corre los 8 casos preparados; `--llm` usa el LLM si hay clave).
 
 ## Cómo probar un caso exitoso y uno problemático (en la interfaz)
@@ -91,6 +93,7 @@ python -m tests.test_verificador   # el verificador detecta resúmenes defectuos
 python -m tests.test_entrevista    # el chat valida, sugiere correcciones y repregunta
 python -m tests.test_app           # recorre la interfaz sin navegador (streamlit AppTest)
 python -m tests.test_database      # comprueba la base SQLite y el guardado de consultas
+python -m tests.test_llm           # comprueba la nota LLM con respuestas simuladas, sin llamadas externas
 ```
 
 ## Estructura
@@ -108,8 +111,9 @@ docs/   informe.md
 - `data/pacientes_sintetico.csv`: 4000 filas generadas por `data/generate_data.py` (semilla fija).
 - `data/notas_clinicas.csv`: 19 notas simuladas de 6 pacientes (`generate_notes.py`), con `nota_id`, `fecha` y `paciente_id`.
 - `data/preconsulta.sqlite3`: SQLite se inicializa desde `pacientes.csv` y `notas_clinicas.csv`; guarda pacientes, notas,
-  cada consulta con ficha, resultado y notas recuperadas, y las revisiones del profesional. Se genera con `setup_all.py`
-  y está ignorada por Git; las consultas y revisiones anteriores que queden en `runs/*.jsonl` no se importan.
+  cada consulta con ficha, resultado y notas recuperadas, y las revisiones del profesional. Al finalizar, guarda una nota
+  redactada por LLM y vinculada a esa consulta; las consultas posteriores también pueden recuperarla con RAG. Se genera
+  con `setup_all.py` y está ignorada por Git; las consultas y revisiones anteriores que queden en `runs/*.jsonl` no se importan.
 - `data/pacientes_sintetico.csv` permanece como fuente tabular para entrenar y evaluar el modelo.
 
 ## Subir al repositorio

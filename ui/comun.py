@@ -79,7 +79,9 @@ def verdict(p):
     return '<span class="pill warn">Por encima del umbral</span>' if p >= THRESHOLD else '<span class="pill ok">Por debajo del umbral</span>'
 
 def note_card(n):
-    return (f'<div class="notec"><header><b>{h(n["nota_id"])}</b><span>{h(n["fecha"])}</span></header>'
+    generador = f' · {h(n["generador"])}' if n.get("generador") else ""
+    return (f'<div class="notec"><header><b>{h(n["nota_id"])}</b>'
+            f'<span>{h(n["fecha"])}{generador}</span></header>'
             f'<span>{h(n["tipo"]).capitalize()}. {h(n["texto"])}</span></div>')
 
 def html_block(s):
