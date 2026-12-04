@@ -94,6 +94,7 @@ python -m tests.test_entrevista    # el chat valida, sugiere correcciones y repr
 python -m tests.test_app           # recorre la interfaz sin navegador (streamlit AppTest)
 python -m tests.test_database      # comprueba la base SQLite y el guardado de consultas
 python -m tests.test_llm           # comprueba la nota LLM con respuestas simuladas, sin llamadas externas
+python -m tests.test_rag           # la tool de recuperación filtra por SQL, indexa solo al paciente y ve notas nuevas
 ```
 
 ## Estructura

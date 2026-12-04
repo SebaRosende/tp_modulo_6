@@ -285,8 +285,9 @@ def vista_c(pid, s):
             html_block(f'<span class="src s-ml">Clasificador</span><p class="note"><b>{fmt(s["probabilidad"])}</b> · principales: '
                        f'{h(", ".join(t["variable"] for t in ex["todas"][:3]))} · {h(ex["metodo"])}</p>')
         with st.container(border=True):
-            html_block(f'<span class="src s-rag">Historial</span><p class="note">Búsqueda TF-IDF sobre las {rag["indexadas"]} notas de {pid} '
-                       f'(filtro <code>{h(rag["filtro"])}</code> antes de puntuar), top {rag["k"]}, umbral {fmt(rag["umbral"])}.<br>'
+            html_block(f'<span class="src s-rag">Historial</span><p class="note">Índice {"de embeddings" if rag.get("backend") == "st" else "TF-IDF"} '
+                       f'armado solo con las {rag["indexadas"]} notas de {pid}, traídas por SQL (<code>{h(rag["filtro"])}</code>), '
+                       f'top {rag["k"]}, umbral {fmt(rag["umbral"])}.<br>'
                        f'Consulta: «{h(rag["consulta"])}»</p>')
             rec = ", ".join(f'{n["nota_id"]} ({fmt(n["score"])})' for n in s["notas"]) or "ninguna"
             st.caption(f"Recuperadas: {rec}")

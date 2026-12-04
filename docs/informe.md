@@ -26,8 +26,15 @@ datos sintéticos; no diagnostica ni recomienda tratamientos.
   Los síntomas admiten "No sé": se imputan con la mediana de entrenamiento y se informan como faltantes.
 - **Modelo**: RandomForest con `class_weight=balanced`, imputación dentro del `Pipeline` y split previo a todo preprocesamiento
   (sin data leakage). Baseline: regresión logística. Hiperparámetros por GridSearchCV (F1, 5 folds estratificados).
-- **RAG**: TF-IDF por defecto (el enunciado admite "RAG o similar"); backend opcional con embeddings multilingües
-  (`RETRIEVER=st`). La búsqueda **se restringe al paciente antes de puntuar** y se aplica un umbral de evidencia (`MIN_NOTE_SCORE`).
+- **RAG como tool por paciente** (`recuperar_notas_paciente` en `src/rag.py`, también expuesta como `StructuredTool` de
+  LangChain con `paciente_id` como único argumento). Cada llamada: (1) trae por SQL **solo** las notas del paciente
+  (`WHERE paciente_id = ?`, consulta parametrizada); (2) arma el índice sobre esas notas; (3) ejecuta la consulta fija de
+  neumonía y aplica top-k y umbral de evidencia (`MIN_NOTE_SCORE`). TF-IDF por defecto (el enunciado admite "RAG o similar");
+  backend opcional con embeddings multilingües (`RETRIEVER=st`). Ventajas frente a indexar toda la base en memoria: las notas
+  de otros pacientes nunca salen de la base, los pesos del índice no dependen del resto de los pacientes, el costo crece con el
+  historial del paciente y no con el de toda la base, y una nota recién guardada (la nota LLM al finalizar) se recupera en la
+  consulta siguiente sin reconstruir nada. La consulta y los parámetros no son argumentos de la tool: un LLM que la invoque
+  no puede ampliar la búsqueda.
 - **Resumen en tres bloques** (declarado / clasificador / antecedentes) más información faltante. La probabilidad y la clase salen
   del estado y no del LLM; `verificar` comprueba que el resumen las reproduzca, que solo cite notas recuperadas del paciente y que
   nombre los faltantes. Si un resumen del LLM falla la verificación se lo reemplaza por la plantilla.
@@ -61,7 +68,31 @@ datos sintéticos; no diagnostica ni recomienda tratamientos.
 2. **Fairness.** El recall es parejo entre grupos (0.83-0.88), pero la tasa de falsos positivos sube en 65+ (0.09 frente a 0.02-0.04).
    En ese grupo la prevalencia es 0.40, y eso es parte de la explicación; con datos sintéticos no se puede inferir sesgo clínico.
 3. **Modelo vs baseline.** El RandomForest mejora poco a la regresión logística (F1 0.83 vs 0.79): el problema es casi lineal por cómo se generaron los datos.
+4. **Índice por paciente.** Al pasar de un índice TF-IDF global a uno armado solo con las notas del paciente, los puntajes de
+   las notas pertinentes suben (N002 0.11 → 0.19, N011 0.24 → 0.28, N015 0.13 → 0.22) porque el IDF ya no se diluye con las
+   notas de otros pacientes; las no pertinentes siguen en 0. El umbral 0.05 sigue separando y el acierto exacto se mantiene en
+   6/6. Contracara: con 3-4 notas por paciente el IDF tiene poca información, así que el umbral debe revisarse si cambia el
+   volumen de notas o el backend (con embeddings, 0.05 deja pasar casi todo).
 
 ## 7. Limitaciones
-Datos sintéticos; 19 notas (el retrieval léxico no cubre flexiones: "infiltrado" ≠ "infiltrados"); el formulario no extrae datos de
-texto libre; no hay monitoreo de drift ni calibración de probabilidades (Clase 4); la interfaz y el LLM no tienen autenticación.
+Datos sintéticos; 19 notas (el retrieval léxico no cubre flexiones: "infiltrado" ≠ "infiltrados"); la consulta del RAG es fija
+y no usa los síntomas de la consulta actual; el formulario no extrae datos de texto libre; no hay monitoreo de drift ni
+calibración de probabilidades (Clase 4); la interfaz y el LLM no tienen autenticación.
+
+## 8. Alternativa: indexación por lotes (no implementada)
+Hoy el índice se arma en cada consulta. Con TF-IDF y pocas notas eso cuesta milisegundos; con embeddings, un reranker o
+historiales largos, codificar las notas pasa a ser el costo dominante y conviene sacarlo del momento de la consulta:
+- **Proceso programado** (p. ej. todos los días a las 6:00, antes del inicio de la atención): `cron`
+  `0 6 * * * cd /app && .venv/bin/python -m src.indexar_notas`, un timer de systemd o un orquestador (Airflow, Prefect).
+  Para cada paciente con notas nuevas o modificadas desde la última corrida, calcula los vectores y los guarda.
+- **Almacenamiento**: una tabla `note_embeddings(nota_id, modelo, vector, indexado_en)` en la misma base (o `sqlite-vec` /
+  `pgvector` si crece). En la consulta, el paso (1) sigue siendo el mismo `WHERE paciente_id = ?`, pero trae vectores ya
+  calculados; solo se codifica la consulta.
+- **Frescura**: una nota creada después de las 6:00 (por ejemplo, la nota LLM de una consulta finalizada a media mañana) no
+  estaría indexada hasta el día siguiente. Para no perderla: indexar en el momento de guardar (en `finalize_consultation`)
+  o, en la búsqueda, indexar al vuelo las notas del paciente sin vector (`indexado_en IS NULL`). El lote queda como
+  reconstrucción completa y control de consistencia.
+- **Versionado**: guardar el modelo con el que se calculó cada vector; si cambia el modelo de embeddings o la configuración
+  del TF-IDF, el lote reindexa todo. Con TF-IDF por paciente el vocabulario depende del conjunto de notas, así que cualquier
+  nota nueva invalida el índice de ese paciente: el lote tiene sentido sobre todo con embeddings, donde cada nota se
+  codifica de forma independiente.

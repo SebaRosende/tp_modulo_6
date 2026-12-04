@@ -113,7 +113,8 @@ def predecir(s):
 def recuperar(s):
     r = retriever().buscar_detalle(s["paciente_id"])
     return {"notas": r["recuperadas"], "notas_descartadas": r["descartadas"],
-            "rag": {k: r[k] for k in ("consulta", "umbral", "k", "indexadas", "filtro")}}
+
+            "rag": {k: r[k] for k in ("consulta", "umbral", "k", "indexadas", "filtro", "backend")}}
 
 # 4) Resumen ---------------------------------------------------------------------------------------------------
 def _sn(v):
