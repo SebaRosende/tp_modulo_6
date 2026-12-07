@@ -34,5 +34,5 @@ if __name__ == "__main__":
     for nombre, filas, cab in [("pacientes.csv", PACIENTES, ["paciente_id", "nombre", "sexo", "edad"]),
                                ("notas_clinicas.csv", NOTAS, ["nota_id", "paciente_id", "fecha", "tipo", "texto"])]:
         with open(D / nombre, "w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f); w.writerow(cab); w.writerows(filas)
+            w = csv.writer(f, lineterminator="\n"); w.writerow(cab); w.writerows(filas)  # LF, igual que en el repo
         print(nombre, len(filas), "filas")
