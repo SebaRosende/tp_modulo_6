@@ -7,8 +7,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from src import database, llm, nodes, pipeline
-from src.config import REPORTS, ROOT
+from src.config import REPORTS, ROOT, TOP_K
 from src.rag import NotasRetriever
+from eval import benchmark
 
 EV = ROOT / "eval"
 
@@ -24,23 +25,25 @@ def _benchmark_database():
 
 
 def _eval_retrieval():
-    r, gold, filas = NotasRetriever(), json.loads((EV / "retrieval_gold.json").read_text(encoding="utf-8")), []
-    for g in gold:
+    """Métricas clásicas (sin juez) por split: calibración (gold con el que se ajustó el retriever) y ciego."""
+    benchmark.cargar_ciego()
+    r, filas = NotasRetriever(), []
+    for g in benchmark.gold():
         ids = [h["nota_id"] for h in r.buscar(g["paciente_id"])]
-        rel = set(g["relevantes"]); hit = [i for i in ids if i in rel]
-        filas.append({"paciente_id": g["paciente_id"], "esperadas": sorted(rel), "recuperadas": ids,
-                      "recall": (len(hit) / len(rel)) if rel else None,
-                      "precision": (len(hit) / len(ids)) if ids else (1.0 if not rel else 0.0),
-                      "rr": next((1 / (i + 1) for i, x in enumerate(ids) if x in rel), 0.0) if rel else None,
-                      "correcto": set(ids) == rel})
-    con = [f for f in filas if f["recall"] is not None]
-    return {"por_paciente": filas, "recall@3": sum(f["recall"] for f in con) / len(con), "MRR": sum(f["rr"] for f in con) / len(con),
-            "precision": sum(f["precision"] for f in filas) / len(filas), "acierto_exacto": sum(f["correcto"] for f in filas) / len(filas)}
+        filas.append({"paciente_id": g["paciente_id"], "split": g["split"], "prueba": g["prueba"],
+                      "esperadas": sorted(n for n, v in g["relevancia"].items() if v > 0), "recuperadas": ids,
+                      **benchmark.metricas_paciente(ids, g["relevancia"], TOP_K)})
+    splits = {s: benchmark.agregar([f for f in filas if f["split"] == s]) for s in ("calibración", "ciego")}
+    return {"k": TOP_K, "por_paciente": filas, "splits": splits, **splits["calibración"]}
 
 
 def eval_retrieval():
     with _benchmark_database():
         return _eval_retrieval()
+
+
+def _fmt(x):
+    return "—" if x is None else f"{x:.2f}"
 
 
 def chequear(caso, s):
@@ -89,8 +92,20 @@ def main():
         "llm": llm.modelo_nombre() if (a.llm or a.judge) else None}, indent=2, ensure_ascii=False), encoding="utf-8")
     L += ["# Resultados de validación", "", "## 1. Modelo de ML (test, datos sintéticos)",
           f"Recall {modelo['recall']:.2f} · Precisión {modelo['precision']:.2f} · F1 {modelo['f1']:.2f} · AUC {modelo['roc_auc']:.2f}", "",
-          "## 2. Recuperación (RAG)", f"Recall@3 {ret['recall@3']:.2f} · MRR {ret['MRR']:.2f} · Precisión {ret['precision']:.2f} · "
-          f"Acierto exacto por paciente {ret['acierto_exacto']:.2f}", "", "## 3. Casos del agente",
+          "## 2. Recuperación (RAG), métricas clásicas sin juez",
+          f"Top-k = {ret['k']}. Recall@k, MRR y nDCG@k se promedian sobre pacientes con notas relevantes; precisión = "
+          "relevantes / recuperadas (1 si no hay relevantes ni recuperadas); falsos positivos = pacientes sin notas "
+          "relevantes a los que se les recuperó alguna.", "",
+          "| Split | Pacientes | Recall@k | MRR | nDCG@k | Precisión | Acierto exacto | Falsos positivos |",
+          "|---|---|---|---|---|---|---|---|"]
+    for nombre, m in ret["splits"].items():
+        L.append(f"| {nombre} | {m['pacientes']} | {_fmt(m['recall@k'])} | {_fmt(m['MRR'])} | {_fmt(m['nDCG@k'])} | "
+                 f"{_fmt(m['precision'])} | {_fmt(m['acierto_exacto'])} | {m['falsos_positivos']}/{m['sin_relevantes']} |")
+    L += ["", "| Paciente | Split | Qué prueba | Esperadas | Recuperadas | Resultado |", "|---|---|---|---|---|---|"]
+    for f in ret["por_paciente"]:
+        L.append(f"| {f['paciente_id']} | {f['split']} | {f['prueba']} | {', '.join(f['esperadas']) or '—'} | "
+                 f"{', '.join(f['recuperadas']) or '—'} | {'OK' if f['correcto'] else 'FALLA'} |")
+    L += ["", "## 3. Casos del agente",
           "| Caso | Esperado | Observado | Validación |", "|---|---|---|---|"]
     for c in out:
         obs = c["observado"]

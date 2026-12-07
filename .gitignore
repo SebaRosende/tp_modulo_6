@@ -10,3 +10,6 @@ PROTOTYPE-*.html
 docs/info.md
 docs/resumen.md
 data/preconsulta.sqlite3
+.deepeval/
+# Planillas completadas por cada etiquetador (pueden subirse si se quiere dejar evidencia de la calibración)
+# eval/calibracion/etiquetas_*.xlsx

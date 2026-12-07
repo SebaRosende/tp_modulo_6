@@ -96,6 +96,18 @@ python -m tests.test_database      # comprueba la base SQLite y el guardado de c
 python -m tests.test_llm           # comprueba la nota LLM con respuestas simuladas, sin llamadas externas
 python -m tests.test_rag           # la tool de recuperación filtra por SQL, indexa solo al paciente y ve notas nuevas
 python -m tests.test_historia      # tool de historia completa, skill y verificador del resumen (LLM simulado)
+python -m tests.test_evaluacion    # métricas de recuperación, perturbaciones, planilla y calibración (sin LLM)
+```
+
+### Evaluación con LLM-as-a-judge (DeepEval) y calibración del juez
+El juez usa **otra clave y otro modelo** que el generador (riesgo de autopreferencia). En `.env`:
+`JUDGE_API_KEY=...` y opcionalmente `JUDGE_MODEL` (por defecto `qwen/qwen3.8-27b`), `JUDGE_BASE_URL` (por defecto
+`LLM_BASE_URL`), `JUDGE_MAX_TOKENS` (por defecto 900, por el límite de tokens de salida por minuto del plan gratuito de Groq).
+```bash
+python -m eval.deepeval_eval generar   # 15 salidas (5 preconsultas, 6 historias, 4 con errores a propósito) + planilla
+python -m eval.deepeval_eval juzgar    # métricas DeepEval -> reports/deepeval.md (retoma si se corta: --solo retrieval|salidas)
+# cada persona completa una copia de eval/calibracion/planilla_etiquetado.xlsx como etiquetas_<iniciales>.xlsx
+python -m eval.deepeval_eval calibrar  # juez vs humanos -> reports/calibracion_juez.md
 ```
 
 ## Estructura
@@ -106,7 +118,8 @@ src/    config, database, ml, explain, global_explain, fairness, rag, nodes, pip
 skills/ resumen-historia-clinica/SKILL.md + encabezado.md  <- formato del resumen de historia (editable sin tocar código)
 ui/     comun, estado, paciente, medico, explica, historial <- pantallas de Streamlit
 data/   generate_data.py, generate_notes.py, pacientes_sintetico.csv, pacientes.csv, notas_clinicas.csv, test_split.csv
-eval/   cases.json, retrieval_gold.json, judge_prompt.md, run_eval.py
+eval/   cases.json, retrieval_gold.json (calibración), retrieval_benchmark.json (ciego), benchmark.py, run_eval.py,
+        judge_prompt.md, juez.py, deepeval_eval.py, calibracion/ (salidas.json + planilla_etiquetado.xlsx)
 tests/  test_verificador.py, test_entrevista.py, test_app.py
 reports/ metricas_modelo.json, fairness.md/json, resultados_eval.md/json   <- evidencias de la validación
 docs/   informe.md

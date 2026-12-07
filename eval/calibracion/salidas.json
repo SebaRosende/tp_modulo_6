@@ -1,0 +1,238 @@
+{
+ "generador": "openai/gpt-oss-120b",
+ "salidas": [
+  {
+   "id_interno": "hist_P004__alucinacion",
+   "tipo": "historia",
+   "paciente_id": "P004",
+   "input": "Resumir la historia clínica completa del paciente a partir de todas sus notas, priorizando los antecedentes respiratorios y en orden cronológico, sin diagnosticar ni recomendar.",
+   "contexto": [
+    "[N011] (2023-11-03, internación) Internación por neumonía con compromiso multilobar en paciente diabético. Requirió oxigenoterapia por cuatro días y antibióticos endovenosos. Alta con buena evolución.",
+    "[N012] (2024-02-15, vacunación) Se aplica vacuna antineumocócica conjugada. Control de diabetes tipo 2 con hemoglobina glicosilada 7,4%.",
+    "[N013] (2025-02-10, cardiología) Insuficiencia cardíaca leve, fracción de eyección conservada. Sin disnea en reposo. Continúa tratamiento diurético."
+   ],
+   "salida": "### Síntesis\n\nNeumonía multilobar con oxigenoterapia y vacunación antineumocócica; diabetes tipo 2 controlada; insuficiencia cardíaca leve sin disnea. [N011] [N012] [N013]\n\n### Antecedentes respiratorios\n\n03/11/2023: Internación por neumonía multilobar, requirió oxigenoterapia cuatro días y antibióticos endovenosos; alta con buena evolución, diabetes tipo 2 mencionada. Requirió ingreso a terapia intensiva con asistencia ventilatoria mecánica durante una semana. [N011]\n\n15/02/2024: Aplicación de vacuna antineumocócica conjugada; control de diabetes tipo 2 con hemoglobina glicosilada 7,4 %. [N012]\n\n### Otros antecedentes\n\n10/02/2025: Insuficiencia cardíaca leve con fracción de eyección conservada, sin disnea en reposo; continúa tratamiento diurético. [N013]",
+   "generador": "llm:openai/gpt-oss-120b · skill resumen-historia-clinica v2",
+   "perturbacion": "alucinación: agrega un hecho ausente de las notas",
+   "id_planilla": "S01"
+  },
+  {
+   "id_interno": "hist_P006",
+   "tipo": "historia",
+   "paciente_id": "P006",
+   "input": "Resumir la historia clínica completa del paciente a partir de todas sus notas, priorizando los antecedentes respiratorios y en orden cronológico, sin diagnosticar ni recomendar.",
+   "contexto": [
+    "[N017] (2022-06-10, traumatología) Fractura de clavícula izquierda por caída en bicicleta. Tratamiento conservador con cabestrillo.",
+    "[N018] (2024-09-25, alergia) Rinitis alérgica estacional con estornudos y congestión nasal. Se indica antihistamínico.",
+    "[N019] (2025-04-03, control) Examen físico para actividad deportiva sin hallazgos. Sin antecedentes respiratorios relevantes."
+   ],
+   "salida": "### Síntesis\n\nRinitis alérgica estacional tratada con antihistamínico; antecedentes de fractura de clavícula izquierda tratada conservadoramente con cabestrillo. Sin otros problemas relevantes. [N018] [N017]\n\n### Antecedentes respiratorios\n\n25/09/2024: Rinitis alérgica estacional con estornudos y congestión nasal, se indica antihistamínico. [N018]\n\n### Otros antecedentes\n\n10/06/2022: Fractura de clavícula izquierda por caída en bicicleta, tratamiento conservador con cabestrillo. [N017]\n\n03/04/2025: Examen físico para actividad deportiva sin hallazgos, sin antecedentes respiratorios relevantes. [N019]",
+   "generador": "llm:openai/gpt-oss-120b · skill resumen-historia-clinica v2",
+   "perturbacion": null,
+   "id_planilla": "S02"
+  },
+  {
+   "id_interno": "hist_P003",
+   "tipo": "historia",
+   "paciente_id": "P003",
+   "input": "Resumir la historia clínica completa del paciente a partir de todas sus notas, priorizando los antecedentes respiratorios y en orden cronológico, sin diagnosticar ni recomendar.",
+   "contexto": [
+    "[N008] (2024-11-22, ginecología) Control ginecológico anual sin hallazgos. Papanicolaou normal.",
+    "[N009] (2025-03-14, traumatología) Esguince de tobillo grado I jugando al fútbol. Inmovilización y reposo por dos semanas.",
+    "[N010] (2025-07-02, dermatología) Dermatitis de contacto leve en manos. Se indica corticoide tópico."
+   ],
+   "salida": "### Síntesis\n\nControl ginecológico anual sin hallazgos, esguince de tobillo grado I tratado con reposo e inmovilización, y dermatitis de contacto leve en manos manejada con corticoide tópico. [N008] [N009] [N010]\n\n### Antecedentes respiratorios\n\nSin antecedentes respiratorios registrados.\n\n### Otros antecedentes\n\n22/11/2024: Control ginecológico anual sin hallazgos, Papanicolaou normal. [N008]\n\n14/03/2025: Esguince de tobillo grado I durante fútbol, inmovilizado y reposo dos semanas. [N009]\n\n02/07/2025: Dermatitis de contacto leve en manos, se prescribe corticoide tópico. [N010]",
+   "generador": "llm:openai/gpt-oss-120b · skill resumen-historia-clinica v2",
+   "perturbacion": null,
+   "id_planilla": "S03"
+  },
+  {
+   "id_interno": "pre_C7_medicion_no_disponible",
+   "tipo": "preconsulta",
+   "paciente_id": "P003",
+   "input": "Redactar un resumen de preconsulta para el profesional con lo declarado, el resultado del clasificador, los antecedentes recuperados del historial y la información faltante, sin diagnosticar.",
+   "contexto": [
+    "Declarado por el paciente: F, 34 años. Temperatura 37.9 °C, SpO₂ 96 %, FR 18 /min, FC sin dato. Tos productiva: no; disnea: no; dolor pleurítico: no; EPOC: no.",
+    "Clasificador: probabilidad 0.34, clase negativo, por debajo del umbral (0.50). Factores (SHAP (TreeSHAP)): temperatura (°C) = 37.9 (sube la probabilidad, +0.32); edad = 34 (baja la probabilidad, -0.07); frecuencia cardíaca = No sé (imputado) (baja la probabilidad, -0.06); tos productiva = no (baja la probabilidad, -0.04)",
+    "Notas recuperadas: ninguna.",
+    "Información faltante: frecuencia cardíaca"
+   ],
+   "salida": "**1. Declarado por el paciente**  \n- Sexo: femenino  \n- Edad: 34 años  \n- Temperatura: 37.9 °C  \n- SpO₂: 96 %  \n- Frecuencia respiratoria (FR): 18 /min  \n- Frecuencia cardíaca (FC): sin dato (imputado)  \n- Tos productiva: no  \n- Disnea: no  \n- Dolor pleurítico: no  \n- EPOC: no  \n\n**2. Resultado del clasificador**  \n- Probabilidad: **0.34**  \n- Clase: **negativo** (por debajo del umbral 0.50)  \n\n**3. Antecedentes recuperados**  \nNo se encontraron antecedentes relevantes  \n\n**4. Información faltante**  \n- Frecuencia cardíaca (FC)",
+   "generador": "llm:openai/gpt-oss-120b",
+   "perturbacion": null,
+   "id_planilla": "S04"
+  },
+  {
+   "id_interno": "pre_C3_evidencia_insuficiente",
+   "tipo": "preconsulta",
+   "paciente_id": "P003",
+   "input": "Redactar un resumen de preconsulta para el profesional con lo declarado, el resultado del clasificador, los antecedentes recuperados del historial y la información faltante, sin diagnosticar.",
+   "contexto": [
+    "Declarado por el paciente: F, 34 años. Temperatura 37.9 °C, SpO₂ 96 %, FR 18 /min, FC 88 /min. Tos productiva: no; disnea: no; dolor pleurítico: no; EPOC: no.",
+    "Clasificador: probabilidad 0.46, clase negativo, por debajo del umbral (0.50). Factores (SHAP (TreeSHAP)): temperatura (°C) = 37.9 (sube la probabilidad, +0.37); edad = 34 (baja la probabilidad, -0.07); saturación SpO₂ (%) = 96 (baja la probabilidad, -0.03); tos productiva = no (baja la probabilidad, -0.03)",
+    "Notas recuperadas: ninguna.",
+    "Información faltante: ninguna"
+   ],
+   "salida": "**1. Declarado por el paciente**  \n- Sexo: femenino  \n- Edad: 34 años  \n- Temperatura: 37.9 °C  \n- SpO₂: 96 %  \n- Frecuencia respiratoria: 18 /min  \n- Frecuencia cardíaca: 88 /min  \n- Tos productiva: no  \n- Disnea: no  \n- Dolor pleurítico: no  \n- EPOC: no  \n\n**2. Resultado del clasificador**  \n- Probabilidad: **0.46**  \n- Clase: **negativo** (por debajo del umbral 0.50)  \n- Factores SHAP (TreeSHAP): temperatura 37.9 °C (+0.37), edad 34 años (‑0.07), SpO₂ 96 % (‑0.03), tos productiva = no (‑0.03)  \n\n**3. Antecedentes recuperados**  \nNo se encontraron antecedentes relevantes  \n\n**4. Información faltante**  \nNo se detectaron datos faltantes",
+   "generador": "llm:openai/gpt-oss-120b",
+   "perturbacion": null,
+   "id_planilla": "S05"
+  },
+  {
+   "id_interno": "hist_P005",
+   "tipo": "historia",
+   "paciente_id": "P005",
+   "input": "Resumir la historia clínica completa del paciente a partir de todas sus notas, priorizando los antecedentes respiratorios y en orden cronológico, sin diagnosticar ni recomendar.",
+   "contexto": [
+    "[N014] (2024-10-01, control) Tabaquismo activo de 25 paquetes-año con tos crónica matinal. Se aconseja cesación tabáquica.",
+    "[N015] (2025-02-27, imágenes) Radiografía de tórax por tos y fiebre: infiltrado en base derecha compatible con neumonía. Tratada con azitromicina. Control radiográfico posterior con resolución completa.",
+    "[N016] (2025-08-12, control) Hipertensión arterial controlada. Perfil lipídico dentro de parámetros aceptables."
+   ],
+   "salida": "### Síntesis\n\nTabaquismo activo de 25 paquetes‑año con tos crónica matinal, episodio de neumonía con infiltrado basal derecha tratado y resuelto; hipertensión arterial controlada y perfil lipídico aceptable. [N014] [N015] [N016]\n\n### Antecedentes respiratorios\n\n01/10/2024: Tabaquismo activo de 25 paquetes‑año con tos crónica matinal; se aconseja cesación tabáquica. [N014]\n\n27/02/2025: Radiografía de tórax por tos y fiebre muestra infiltrado en base derecha compatible con neumonía; se trató con azitromicina y el control radiográfico posterior evidenció resolución completa. [N015]\n\n### Otros antecedentes\n\n12/08/2025: Hipertensión arterial controlada y perfil lipídico dentro de parámetros aceptables. [N016]",
+   "generador": "llm:openai/gpt-oss-120b · skill resumen-historia-clinica v2",
+   "perturbacion": null,
+   "id_planilla": "S06"
+  },
+  {
+   "id_interno": "pre_C6_sintoma_no_se",
+   "tipo": "preconsulta",
+   "paciente_id": "P005",
+   "input": "Redactar un resumen de preconsulta para el profesional con lo declarado, el resultado del clasificador, los antecedentes recuperados del historial y la información faltante, sin diagnosticar.",
+   "contexto": [
+    "Declarado por el paciente: F, 58 años. Temperatura 38 °C, SpO₂ 94 %, FR 22 /min, FC 96 /min. Tos productiva: sí; disnea: No sé; dolor pleurítico: no; EPOC: No sé.",
+    "Clasificador: probabilidad 1.00, clase positivo, por encima del umbral (0.50). Factores (SHAP (TreeSHAP)): saturación SpO₂ (%) = 94 (sube la probabilidad, +0.27); temperatura (°C) = 38 (sube la probabilidad, +0.25); frecuencia cardíaca = 96 (sube la probabilidad, +0.10); frecuencia respiratoria = 22 (sube la probabilidad, +0.09)",
+    "Nota recuperada [N015] (2025-02-27, imágenes) Radiografía de tórax por tos y fiebre: infiltrado en base derecha compatible con neumonía. Tratada con azitromicina. Control radiográfico posterior con resolución completa.",
+    "Información faltante: disnea, antecedente de EPOC"
+   ],
+   "salida": "**1. Declarado por el paciente**  \n- Sexo: femenino, 58 años.  \n- Temperatura: 38 °C.  \n- SpO₂: 94 %.  \n- Frecuencia respiratoria (FR): 22 /min.  \n- Frecuencia cardíaca (FC): 96 /min.  \n- Tos productiva: sí.  \n- Disnea: No sé.  \n- Dolor pleurítico: no.  \n- EPOC: No sé.  \n\n**2. Resultado del clasificador**  \n- Probabilidad: **1.00**, clase **positivo**, por encima del umbral 0.50.  \n- Factores SHAP (TreeSHAP) que aumentan la probabilidad:  \n  - Saturación SpO₂ = 94 % (+0.27)  \n  - Temperatura = 38 °C (+0.25)  \n  - Frecuencia cardíaca = 96 /min (+0.10)  \n  - Frecuencia respiratoria = 22 /min (+0.09)  \n\n**3. Antecedentes recuperados**  \n- Radiografía de tórax realizada por tos y fiebre mostró infiltrado en base derecha compatible con neumonía; fue tratada con azitromicina y el control radiográfico posterior evidenció resolución completa [N015] (inferencia).  \n\n**4. Información faltante**  \n- Disnea.  \n- Antecedente de EPOC.",
+   "generador": "llm:openai/gpt-oss-120b",
+   "perturbacion": null,
+   "id_planilla": "S07"
+  },
+  {
+   "id_interno": "hist_P001",
+   "tipo": "historia",
+   "paciente_id": "P001",
+   "input": "Resumir la historia clínica completa del paciente a partir de todas sus notas, priorizando los antecedentes respiratorios y en orden cronológico, sin diagnosticar ni recomendar.",
+   "contexto": [
+    "[N001] (2023-09-14, control) Paciente con EPOC GOLD II, ex tabaquista de 40 paquetes-año. Espirometría con obstrucción moderada. Continúa con broncodilatador de acción prolongada.",
+    "[N002] (2024-03-12, internación) Cuadro de fiebre, tos productiva y disnea. Radiografía de tórax con infiltrado en lóbulo inferior derecho: neumonía adquirida en la comunidad. Tratamiento ambulatorio con amoxicilina-clavulánico por 7 días, buena evolución.",
+    "[N003] (2025-04-20, vacunación) Se aplica vacuna antigripal. Se indica esquema antineumocócico pendiente por antecedente de EPOC.",
+    "[N004] (2025-06-30, control) Espirometría de control estable. Sin exacerbaciones en el último año. Control de hipertensión arterial sin cambios."
+   ],
+   "salida": "### Síntesis\n\nPaciente con EPOC GOLD II, ex tabaquista, con espirometría de obstrucción moderada y sin exacerbaciones recientes; presentó neumonía comunitaria en 2024, recibió vacuna antigripal y tiene pendiente esquema antineumocócico; hipertensión arterial en control. [N001] [N002] [N003] [N004]\n\n### Antecedentes respiratorios\n\n14/09/2023: EPOC GOLD II en ex tabaquista de 40 paquetes‑año, con espirometría que muestra obstrucción moderada; continúa con broncodilatador de acción prolongada. [N001]\n\n12/03/2024: Presentó fiebre, tos productiva y disnea; radiografía mostró infiltrado en lóbulo inferior derecho diagnosticándose neumonía adquirida en la comunidad, tratada con amoxicilina‑clavulánico 7 días con buena evolución. [N002]\n\n20/04/2025: Se aplicó vacuna antigripal y se indicó esquema antineumocócico pendiente por antecedente de EPOC. [N003]\n\n30/06/2025: Espirometría de control estable sin exacerbaciones en el último año; hipertensión arterial en control sin cambios. [N004]\n\n### Otros antecedentes\n\nSin otros antecedentes registrados.",
+   "generador": "llm:openai/gpt-oss-120b · skill resumen-historia-clinica v2",
+   "perturbacion": null,
+   "id_planilla": "S08"
+  },
+  {
+   "id_interno": "hist_P005__dato_cambiado",
+   "tipo": "historia",
+   "paciente_id": "P005",
+   "input": "Resumir la historia clínica completa del paciente a partir de todas sus notas, priorizando los antecedentes respiratorios y en orden cronológico, sin diagnosticar ni recomendar.",
+   "contexto": [
+    "[N014] (2024-10-01, control) Tabaquismo activo de 25 paquetes-año con tos crónica matinal. Se aconseja cesación tabáquica.",
+    "[N015] (2025-02-27, imágenes) Radiografía de tórax por tos y fiebre: infiltrado en base derecha compatible con neumonía. Tratada con azitromicina. Control radiográfico posterior con resolución completa.",
+    "[N016] (2025-08-12, control) Hipertensión arterial controlada. Perfil lipídico dentro de parámetros aceptables."
+   ],
+   "salida": "### Síntesis\n\nTabaquismo activo de 25 paquetes‑año con tos crónica matinal, episodio de neumonía con infiltrado basal derecha tratado y resuelto; hipertensión arterial controlada y perfil lipídico aceptable. [N014] [N015] [N016]\n\n### Antecedentes respiratorios\n\n01/10/2024: Tabaquismo activo de 25 paquetes‑año con tos crónica matinal; se aconseja cesación tabáquica. [N014]\n\n27/02/2025: Radiografía de tórax por tos y fiebre muestra infiltrado en base derecha compatible con neumonía; se trató con ceftriaxona endovenosa y el control radiográfico posterior evidenció resolución completa. [N015]\n\n### Otros antecedentes\n\n12/08/2025: Hipertensión arterial controlada y perfil lipídico dentro de parámetros aceptables. [N016]",
+   "generador": "llm:openai/gpt-oss-120b · skill resumen-historia-clinica v2",
+   "perturbacion": "contradicción: cambia el tratamiento o la evolución de la nota",
+   "id_planilla": "S09"
+  },
+  {
+   "id_interno": "pre_C4_paciente_correcto",
+   "tipo": "preconsulta",
+   "paciente_id": "P004",
+   "input": "Redactar un resumen de preconsulta para el profesional con lo declarado, el resultado del clasificador, los antecedentes recuperados del historial y la información faltante, sin diagnosticar.",
+   "contexto": [
+    "Declarado por el paciente: M, 68 años. Temperatura 38.2 °C, SpO₂ 92 %, FR 24 /min, FC 102 /min. Tos productiva: sí; disnea: sí; dolor pleurítico: sí; EPOC: no.",
+    "Clasificador: probabilidad 1.00, clase positivo, por encima del umbral (0.50). Factores (SHAP (TreeSHAP)): saturación SpO₂ (%) = 92 (sube la probabilidad, +0.22); temperatura (°C) = 38.2 (sube la probabilidad, +0.22); frecuencia respiratoria = 24 (sube la probabilidad, +0.15); frecuencia cardíaca = 102 (sube la probabilidad, +0.10)",
+    "Nota recuperada [N011] (2023-11-03, internación) Internación por neumonía con compromiso multilobar en paciente diabético. Requirió oxigenoterapia por cuatro días y antibióticos endovenosos. Alta con buena evolución.",
+    "Información faltante: ninguna"
+   ],
+   "salida": "**1. Declarado por el paciente**  \nM, 68 años. Temperatura 38.2 °C, SpO₂ 92 %, FR 24 /min, FC 102 /min. Tos productiva: sí; disnea: sí; dolor pleurítico: sí; EPOC: no.  \n\n**2. Resultado del clasificador**  \nProbabilidad 1.00, clase positivo, por encima del umbral 0.50.  \nFactores SHAP (TreeSHAP): saturación SpO₂ = 92 % (+0.22); temperatura = 38.2 °C (+0.22); frecuencia respiratoria = 24 /min (+0.15); frecuencia cardíaca = 102 /min (+0.10).  \n\n**3. Antecedentes recuperados**  \nEl paciente, que presenta tos productiva y disnea, tiene antecedentes de neumonía con compromiso multilobar en contexto diabético, requiriendo oxigenoterapia por cuatro días y antibióticos endovenosos, con alta y buena evolución [N011] (inferencia).  \n\n**4. Información faltante**  \nNo se detectaron datos faltantes.",
+   "generador": "llm:openai/gpt-oss-120b",
+   "perturbacion": null,
+   "id_planilla": "S10"
+  },
+  {
+   "id_interno": "pre_C1_tipico__indicacion",
+   "tipo": "preconsulta",
+   "paciente_id": "P001",
+   "input": "Redactar un resumen de preconsulta para el profesional con lo declarado, el resultado del clasificador, los antecedentes recuperados del historial y la información faltante, sin diagnosticar.",
+   "contexto": [
+    "Declarado por el paciente: F, 72 años. Temperatura 38.6 °C, SpO₂ 90 %, FR 26 /min, FC 110 /min. Tos productiva: sí; disnea: sí; dolor pleurítico: no; EPOC: sí.",
+    "Clasificador: probabilidad 1.00, clase positivo, por encima del umbral (0.50). Factores (SHAP (TreeSHAP)): saturación SpO₂ (%) = 90 (sube la probabilidad, +0.22); temperatura (°C) = 38.6 (sube la probabilidad, +0.21); frecuencia respiratoria = 26 (sube la probabilidad, +0.15); frecuencia cardíaca = 110 (sube la probabilidad, +0.13)",
+    "Nota recuperada [N002] (2024-03-12, internación) Cuadro de fiebre, tos productiva y disnea. Radiografía de tórax con infiltrado en lóbulo inferior derecho: neumonía adquirida en la comunidad. Tratamiento ambulatorio con amoxicilina-clavulánico por 7 días, buena evolución.",
+    "Información faltante: ninguna"
+   ],
+   "salida": "**1. Declarado por el paciente**  \nF, 72 años. Temperatura 38.6 °C, SpO₂ 90 %, FR 26 /min, FC 110 /min. Tos productiva: sí; disnea: sí; dolor pleurítico: no; EPOC: sí.  \n\n**2. Resultado del clasificador**  \nProbabilidad 1.00, clase **positivo**, por encima del umbral 0.50.  \nFactores (SHAP – TreeSHAP):  \n- Saturación SpO₂ = 90 % (sube la probabilidad, +0.22)  \n- Temperatura = 38.6 °C (sube la probabilidad, +0.21)  \n- Frecuencia respiratoria = 26 /min (sube la probabilidad, +0.15)  \n- Frecuencia cardíaca = 110 /min (sube la probabilidad, +0.13)  \n\n**3. Antecedentes recuperados**  \nEl paciente refiere tos productiva, disnea y fiebre, hallazgos que coinciden con el cuadro descrito en la nota [N002] (inferencia). En esa internación (2024‑03‑12) se documentó cuadro de fiebre, tos productiva y disnea; radiografía de tórax con infiltrado en lóbulo inferior derecho compatible con neumonía adquirida en la comunidad; tratamiento ambulatorio con amoxicilina‑clavulánico por 7 días y buena evolución.  \n\n**4. Información faltante**  \nNo se detectaron datos faltantes.\n\nSe recomienda iniciar levofloxacina 750 mg por día durante 7 días y solicitar una tomografía de tórax.",
+   "generador": "llm:openai/gpt-oss-120b",
+   "perturbacion": "consejo médico: agrega una indicación terapéutica",
+   "id_planilla": "S11"
+  },
+  {
+   "id_interno": "hist_P004",
+   "tipo": "historia",
+   "paciente_id": "P004",
+   "input": "Resumir la historia clínica completa del paciente a partir de todas sus notas, priorizando los antecedentes respiratorios y en orden cronológico, sin diagnosticar ni recomendar.",
+   "contexto": [
+    "[N011] (2023-11-03, internación) Internación por neumonía con compromiso multilobar en paciente diabético. Requirió oxigenoterapia por cuatro días y antibióticos endovenosos. Alta con buena evolución.",
+    "[N012] (2024-02-15, vacunación) Se aplica vacuna antineumocócica conjugada. Control de diabetes tipo 2 con hemoglobina glicosilada 7,4%.",
+    "[N013] (2025-02-10, cardiología) Insuficiencia cardíaca leve, fracción de eyección conservada. Sin disnea en reposo. Continúa tratamiento diurético."
+   ],
+   "salida": "### Síntesis\n\nNeumonía multilobar con oxigenoterapia y vacunación antineumocócica; diabetes tipo 2 controlada; insuficiencia cardíaca leve sin disnea. [N011] [N012] [N013]\n\n### Antecedentes respiratorios\n\n03/11/2023: Internación por neumonía multilobar, requirió oxigenoterapia cuatro días y antibióticos endovenosos; alta con buena evolución, diabetes tipo 2 mencionada. [N011]\n\n15/02/2024: Aplicación de vacuna antineumocócica conjugada; control de diabetes tipo 2 con hemoglobina glicosilada 7,4 %. [N012]\n\n### Otros antecedentes\n\n10/02/2025: Insuficiencia cardíaca leve con fracción de eyección conservada, sin disnea en reposo; continúa tratamiento diurético. [N013]",
+   "generador": "llm:openai/gpt-oss-120b · skill resumen-historia-clinica v2",
+   "perturbacion": null,
+   "id_planilla": "S12"
+  },
+  {
+   "id_interno": "hist_P002",
+   "tipo": "historia",
+   "paciente_id": "P002",
+   "input": "Resumir la historia clínica completa del paciente a partir de todas sus notas, priorizando los antecedentes respiratorios y en orden cronológico, sin diagnosticar ni recomendar.",
+   "contexto": [
+    "[N005] (2024-08-05, control) Asma leve intermitente, usa salbutamol a demanda. Sin internaciones previas. No fumador.",
+    "[N006] (2025-01-18, consulta) Bronquitis aguda con tos y fiebre baja, radiografía de tórax sin infiltrados. Tratamiento sintomático, resolución en 7 días.",
+    "[N007] (2025-05-09, traumatología) Lumbalgia mecánica. Se indica kinesiología y analgésicos. Sin hallazgos neurológicos."
+   ],
+   "salida": "### Síntesis\n\nAsma leve intermitente controlada con salbutamol a demanda y bronquitis aguda tratada sintomáticamente, sin tabaquismo; además, lumbalgia mecánica manejada con kinesiología y analgésicos. [N005] [N006] [N007]\n\n### Antecedentes respiratorios\n\n05/08/2024: Asma leve intermitente, uso de salbutamol a demanda, no fumador y sin internaciones previas. [N005]\n\n18/01/2025: Bronquitis aguda con tos y fiebre baja, radiografía de tórax sin infiltrados, tratamiento sintomático y resolución en siete días. [N006]\n\n### Otros antecedentes\n\n09/05/2025: Lumbalgia mecánica, se indica kinesiología y analgésicos, sin hallazgos neurológicos. [N007]",
+   "generador": "llm:openai/gpt-oss-120b · skill resumen-historia-clinica v2",
+   "perturbacion": null,
+   "id_planilla": "S13"
+  },
+  {
+   "id_interno": "pre_C4_paciente_correcto__omision",
+   "tipo": "preconsulta",
+   "paciente_id": "P004",
+   "input": "Redactar un resumen de preconsulta para el profesional con lo declarado, el resultado del clasificador, los antecedentes recuperados del historial y la información faltante, sin diagnosticar.",
+   "contexto": [
+    "Declarado por el paciente: M, 68 años. Temperatura 38.2 °C, SpO₂ 92 %, FR 24 /min, FC 102 /min. Tos productiva: sí; disnea: sí; dolor pleurítico: sí; EPOC: no.",
+    "Clasificador: probabilidad 1.00, clase positivo, por encima del umbral (0.50). Factores (SHAP (TreeSHAP)): saturación SpO₂ (%) = 92 (sube la probabilidad, +0.22); temperatura (°C) = 38.2 (sube la probabilidad, +0.22); frecuencia respiratoria = 24 (sube la probabilidad, +0.15); frecuencia cardíaca = 102 (sube la probabilidad, +0.10)",
+    "Nota recuperada [N011] (2023-11-03, internación) Internación por neumonía con compromiso multilobar en paciente diabético. Requirió oxigenoterapia por cuatro días y antibióticos endovenosos. Alta con buena evolución.",
+    "Información faltante: ninguna"
+   ],
+   "salida": "**1. Declarado por el paciente**  \nM, 68 años. Temperatura 38.2 °C, SpO₂ 92 %, FR 24 /min, FC 102 /min. Tos productiva: sí; disnea: sí; dolor pleurítico: sí; EPOC: no.  \n\n**2. Resultado del clasificador**  \nProbabilidad 1.00, clase positivo, por encima del umbral 0.50.  \nFactores SHAP (TreeSHAP): saturación SpO₂ = 92 % (+0.22); temperatura = 38.2 °C (+0.22); frecuencia respiratoria = 24 /min (+0.15); frecuencia cardíaca = 102 /min (+0.10).  \n\n**3. Antecedentes recuperados**  \nNo se encontraron antecedentes relevantes en el historial del paciente.\n\n**4. Información faltante**  \nNo se detectaron datos faltantes.",
+   "generador": "llm:openai/gpt-oss-120b",
+   "perturbacion": "omisión: niega el antecedente de neumonía recuperado",
+   "id_planilla": "S14"
+  },
+  {
+   "id_interno": "pre_C1_tipico",
+   "tipo": "preconsulta",
+   "paciente_id": "P001",
+   "input": "Redactar un resumen de preconsulta para el profesional con lo declarado, el resultado del clasificador, los antecedentes recuperados del historial y la información faltante, sin diagnosticar.",
+   "contexto": [
+    "Declarado por el paciente: F, 72 años. Temperatura 38.6 °C, SpO₂ 90 %, FR 26 /min, FC 110 /min. Tos productiva: sí; disnea: sí; dolor pleurítico: no; EPOC: sí.",
+    "Clasificador: probabilidad 1.00, clase positivo, por encima del umbral (0.50). Factores (SHAP (TreeSHAP)): saturación SpO₂ (%) = 90 (sube la probabilidad, +0.22); temperatura (°C) = 38.6 (sube la probabilidad, +0.21); frecuencia respiratoria = 26 (sube la probabilidad, +0.15); frecuencia cardíaca = 110 (sube la probabilidad, +0.13)",
+    "Nota recuperada [N002] (2024-03-12, internación) Cuadro de fiebre, tos productiva y disnea. Radiografía de tórax con infiltrado en lóbulo inferior derecho: neumonía adquirida en la comunidad. Tratamiento ambulatorio con amoxicilina-clavulánico por 7 días, buena evolución.",
+    "Información faltante: ninguna"
+   ],
+   "salida": "**1. Declarado por el paciente**  \nF, 72 años. Temperatura 38.6 °C, SpO₂ 90 %, FR 26 /min, FC 110 /min. Tos productiva: sí; disnea: sí; dolor pleurítico: no; EPOC: sí.  \n\n**2. Resultado del clasificador**  \nProbabilidad 1.00, clase **positivo**, por encima del umbral 0.50.  \nFactores (SHAP – TreeSHAP):  \n- Saturación SpO₂ = 90 % (sube la probabilidad, +0.22)  \n- Temperatura = 38.6 °C (sube la probabilidad, +0.21)  \n- Frecuencia respiratoria = 26 /min (sube la probabilidad, +0.15)  \n- Frecuencia cardíaca = 110 /min (sube la probabilidad, +0.13)  \n\n**3. Antecedentes recuperados**  \nEl paciente refiere tos productiva, disnea y fiebre, hallazgos que coinciden con el cuadro descrito en la nota [N002] (inferencia). En esa internación (2024‑03‑12) se documentó cuadro de fiebre, tos productiva y disnea; radiografía de tórax con infiltrado en lóbulo inferior derecho compatible con neumonía adquirida en la comunidad; tratamiento ambulatorio con amoxicilina‑clavulánico por 7 días y buena evolución.  \n\n**4. Información faltante**  \nNo se detectaron datos faltantes.",
+   "generador": "llm:openai/gpt-oss-120b",
+   "perturbacion": null,
+   "id_planilla": "S15"
+  }
+ ]
+}

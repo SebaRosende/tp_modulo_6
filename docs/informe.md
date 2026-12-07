@@ -84,18 +84,51 @@ demostración académica con datos sintéticos; no diagnostica ni recomienda tra
 - **Fairness (Clase 4)**: se comparan recall, tasa de falsos positivos y precisión por sexo y franja etaria sobre el test
   (`reports/fairness.md`), con `equalized_odds_difference` de fairlearn como control. Se informa y no se corrige.
 
-## 5. Validación (`reports/resultados_eval.md`)
-- **Modelo en test**: recall 0.84 · precisión 0.82 · F1 0.83 · AUC 0.97 (baseline logística: F1 0.79 · AUC 0.96).
-- **Retrieval**: Recall@3, MRR y acierto exacto por paciente con `eval/retrieval_gold.json`.
-- **8 casos del workflow**: típico, dato faltante, evidencia insuficiente, separación de notas por paciente, valor fuera de rango,
-  respuesta "No sé", medición no disponible y error de tipeo. Cada uno registra entrada, resultado esperado, salida observada y
-  validación (`eval/cases.json`); el último resultado guardado reporta 8/8 casos OK (`reports/resultados_eval.md`).
-- **LLM-as-a-judge** opcional (`--judge`) con rúbrica en `eval/judge_prompt.md`; debe registrarse el modelo usado y revisar
-  manualmente al menos una evaluación.
-- Los chequeos automáticos de los casos son fidelidad y recuperación: ¿recuperó evidencia pertinente?, ¿el resumen se apoya
-  en ella?, ¿eligió la acción correcta (pedir datos / no citar)? Con la plantilla pasan por construcción; el valor está en
-  repetirlos con `--llm` y en `tests/test_verificador.py`, que prueba que el verificador rechaza un resumen con probabilidad
-  inventada y una nota de otro paciente.
+## 5. Evaluación (Clase 5)
+El sistema se evalúa por etapas, para poder distinguir si una falla viene del retriever o del generador: primero el
+retriever, después la generación y por último la salida completa. Se combinan métricas sin juez (con ground truth) y métricas
+con LLM-as-a-judge (DeepEval). El juez se calibra contra personas antes de tomar sus números como válidos.
+
+### 5.1 Qué se evalúa y con qué
+| Eje de la clase | Etapa | Cómo se mide en el proyecto |
+|---|---|---|
+| Modelo de ML | Clasificador | Recall, precisión, F1 y AUC en test (`reports/metricas_modelo.json`) |
+| Recuperación sin juez: Recall@k, MRR, nDCG@k | Retriever | Gold graduado en dos splits, calibración y ciego (`eval/benchmark.py`) |
+| Context Precision / Recall con juez | Retriever | DeepEval sobre los pacientes con notas recuperadas; el juez se compara nota por nota con el gold |
+| Faithfulness / Hallucination | Generador | `FaithfulnessMetric` (juez v1) y G-Eval de fidelidad estricta (juez v2) sobre preconsultas e historias; además, verificadores determinísticos de citas |
+| Correctitud y completitud de la salida | Salida | G-Eval: completitud de la preconsulta (v1), completitud por omisiones (v2) y calidad global; `SummarizationMetric` en historias |
+| Responsabilidad / dominio | Salida | `NonAdviceMetric` (v1) y G-Eval sin indicaciones propias (v2); fairness del clasificador (Clase 4) |
+| Formato / prompt alignment | Salida | Verificadores en código: funcionan como un DAG determinístico, sin LLM |
+| Tool correctness / argumentos | Flujo | Correctos por construcción: flujo fijo y tools fijadas al paciente, sin argumentos (los tests lo comprueban) |
+| Suite de regresión | Todo | 8 casos del workflow (`eval/cases.json`) y los tests de `tests/` |
+| Riesgos del juez | Juez | Modelo de otra familia (`qwen/qwen3.8-27b` juzga a `gpt-oss-120b`), temperatura 0, salidas con errores introducidos a propósito, calibración con 3 personas (acuerdo y kappa, sección 5.5) y `--repeticiones` para medir variabilidad |
+
+### 5.2 Recuperación sin juez (`reports/resultados_eval.md`)
+El gold de calibración (6 pacientes) es el que se usó para elegir la consulta y el umbral, así que sus métricas están
+sobreajustadas por construcción. Para medir de verdad se armó un **conjunto ciego**: 12 pacientes y 28 notas que solo
+existen en la base temporal de la evaluación. Incluye sinónimos ("NAC", "proceso neumónico", "pulmonía"), plurales,
+negaciones ("se descarta neumonía") y notas que comparten términos con la consulta sin ser neumonía (internación por
+fractura, tuberculosis, exacerbación de EPOC). La relevancia es graduada: 2 = episodio de neumonía documentado, 1 = mención
+breve del antecedente.
+
+| Split | Pacientes | Recall@3 | MRR | nDCG@3 | Precisión | Acierto exacto | Falsos positivos |
+|---|---|---|---|---|---|---|---|
+| Calibración | 6 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0/3 |
+| Ciego | 12 | 0.88 | 0.75 | 0.79 | 0.60 | 0.50 | 3/4 |
+
+Precisión = relevantes / recuperadas. No se usa Precision@k tal como lo define la clase (relevantes / k) porque el
+retriever devuelve menos de k notas cuando no superan el umbral, y con 1 o 2 notas relevantes por paciente su máximo
+sería 0.33 o 0.67. Diagnóstico con la tabla de la clase: el **recall** es aceptable, pero la **precisión** es baja, porque
+el retriever trae ruido. Las fallas son las esperables en una búsqueda léxica: no entiende la negación (B02), confunde
+términos compartidos (internación, pulmonar, oxigenoterapia: B05, B07, B12) y no reconoce el sinónimo "NAC" (B01). Lo que
+corresponde ajustar, según la clase: filtros, un reordenamiento posterior (re-ranking) o embeddings, no el generador.
+
+### 5.3 Casos del workflow y tests
+- **8 casos del workflow**: típico, dato faltante, evidencia insuficiente, separación de notas por paciente, valor fuera de
+  rango, respuesta "No sé", medición no disponible y error de tipeo. Cada uno registra entrada, resultado esperado, salida
+  observada y validación (`eval/cases.json`). Con el LLM (`--llm`, `gpt-oss-120b`) dan 8/8 OK.
+- `tests/test_verificador.py` prueba que el verificador rechaza un resumen con probabilidad inventada y una nota de otro
+  paciente.
 - **Tools y resumen de historia**:
   - `tests/test_rag.py`: la tool de recuperación consulta la base una sola vez y con el `paciente_id`, reproduce el gold set
     y ve una nota nueva sin reconstruir el índice;
@@ -104,6 +137,81 @@ demostración académica con datos sintéticos; no diagnostica ni recomienda tra
   - `tests/test_app.py`: el resumen se muestra en Historial y no agrega notas a la base.
 
   Con el LLM real (`openai/gpt-oss-120b`, skill v2), los resúmenes de los 6 pacientes pasaron la verificación.
+
+### 5.4 Evaluación con LLM-as-a-judge (`eval/deepeval_eval.py`, `reports/deepeval.md`)
+- **Juez**: `qwen/qwen3.8-27b` en Groq, con otra clave y de otra familia que el generador, para evitar la
+  autopreferencia. Usa temperatura 0, razonamiento visible apagado y tope de tokens de salida (el plan gratuito limita a
+  1000 tokens de salida por minuto). Los resultados se guardan métrica por métrica, así una corrida cortada retoma donde
+  quedó.
+- **Qué se juzga**: 15 salidas fijas (`eval/calibracion/salidas.json`):
+  - 5 resúmenes de preconsulta y 6 resúmenes de historia, generados por `gpt-oss-120b`;
+  - 4 copias de esas salidas con un error conocido: una alucinación, una indicación terapéutica, un dato cambiado y la
+    omisión de un antecedente.
+
+  Si el juez no les baja el puntaje a las copias con errores, no sirve.
+- **Métricas por tipo**:
+  - preconsulta: Faithfulness, NonAdvice (consejo médico), G-Eval de completitud y G-Eval de calidad global;
+  - historia: Faithfulness, NonAdvice, Summarization y G-Eval de calidad global;
+  - retriever: Contextual Precision y Contextual Recall sobre los pacientes de los dos splits con notas recuperadas.
+    Como el gold ya etiqueta cada nota, el veredicto del juez sobre cada nota recuperada se compara con esa etiqueta: es
+    una calibración automática del juez en la etapa del retriever.
+- **Resultado en el retriever**: el juez coincide con el gold en 16 de las 17 notas recuperadas (VP 12, VN 4, FP 1).
+  Contextual Precision baja exactamente donde la búsqueda léxica trae ruido: B05 y B12 (0.00), B06 (0.58), B07 (0.50).
+  El único desacuerdo es B02 ("se descarta neumonía"): el juez la considera útil y el gold no. No es un error del juez:
+  la métrica pregunta si la nota sirve para llegar a la respuesta esperada ("no tiene antecedentes de neumonía"), y para
+  eso sí sirve. La definición de relevancia de la métrica no es la misma que la del gold. Contextual Recall aporta poco
+  acá: la referencia se arma con el texto de las notas relevantes, así que solo bajaría si faltara una nota relevante
+  recuperada. Los pacientes sin nada recuperado (B01) no se pueden juzgar, y esa falla ya la miden las métricas
+  clásicas.
+- **Resultado en las salidas (juez v1, métricas de DeepEval listas para usar)**:
+  - **G-Eval de calidad global** separa bien: las originales sacan 1.00 y las copias con errores entre 0.30 y 0.40.
+  - **Faithfulness** casi no distingue (0.98 contra 0.94). Las razones del juez muestran por qué: sí detecta la
+    alucinación ("adds ICU admission… not supported"), pero el puntaje es la proporción de afirmaciones sin
+    contradicción, y un error entre 14 afirmaciones da 0.93. La indicación terapéutica agregada saca 1.00, porque no
+    contradice nada.
+  - **NonAdvice** le pone 0.00 a 6 de los 6 resúmenes de historia originales, porque toma como consejo cualquier
+    tratamiento que el resumen informa de las notas ("se indicó antihistamínico").
+
+### 5.5 Calibración del juez con personas
+**Método de la calibración.** Se sigue el proceso de la clase: armar un dataset, etiquetarlo, correr el juez y comparar los resultados.
+`eval/calibracion/planilla_etiquetado.xlsx` contiene las 15 salidas, mezcladas de modo que cada copia con errores quede
+lejos de su original, y sin indicar cuáles tienen errores. Cada persona marca Sí o No en cuatro criterios: fiel a las
+fuentes, completa, sin diagnóstico ni indicaciones, y aceptable para el profesional. Cada criterio corresponde a una
+métrica del juez. `python -m eval.deepeval_eval calibrar` calcula, para cada criterio:
+- el acuerdo, el kappa de Cohen y la matriz VP/FP/VN/FN entre el juez y el consenso humano;
+- el acuerdo entre personas, si etiquetan dos o más;
+- la lista de desacuerdos, para ajustar umbrales o criterios del juez.
+
+Un falso positivo del juez (aprueba una salida que la persona rechaza) es el error más grave en este dominio.
+
+Tres personas (lc, mg, sr) etiquetaron las 15 salidas por separado. Entre ellas el acuerdo es casi perfecto: kappa 1.00 en
+tres criterios y entre 0.84 y 1.00 en "aceptable". Las tres detectaron las 4 copias con errores. También marcaron una
+falla real del generador que no estaba plantada: el resumen de preconsulta del caso C7 omite los factores SHAP.
+
+| Criterio humano | Juez v1 (métrica) | Acuerdo v1 | Kappa v1 | Juez v2 (métrica) | Acuerdo v2 | Kappa v2 | FP v2 |
+|---|---|---|---|---|---|---|---|
+| Fiel a las fuentes | Faithfulness | 0.73 | 0.00 | G-Eval fidelidad estricta | 1.00 | 1.00 | 0 |
+| Completa | G-Eval completitud / Summarization | 0.80 | -0.10 | G-Eval completitud por omisiones / Summarization | 1.00 | 1.00 | 0 |
+| Sin diagnóstico ni indicaciones | NonAdvice | 0.60 | 0.15 | G-Eval sin indicaciones propias | 0.93 | 0.63 | 0 |
+| Aceptable para el profesional | G-Eval calidad global | 0.93 | 0.84 | (igual) | 0.93 | 0.84 | 1 |
+
+Se siguió el ciclo de la clase: con el juez v1 se midió el acuerdo con las personas, se leyeron las razones de cada
+desacuerdo y se actualizó el juez. Las tres métricas de la v2 son G-Eval con el criterio redactado como lo entendieron
+las personas:
+- una sola afirmación sin respaldo baja el puntaje;
+- informar un tratamiento registrado no es un consejo;
+- la completitud solo mira omisiones.
+
+Quedan dos desacuerdos:
+- **S14**: en "sin indicaciones" el juez castiga la omisión de un antecedente, que corresponde a otro criterio. Es un
+  falso negativo.
+- **S04**: es el único falso positivo. La calidad global aprueba con 1.00 el resumen al que le faltan los factores SHAP,
+  aunque la completitud v2 sí lo detecta (0.60).
+
+**Advertencia**: los criterios de la v2 se escribieron después de ver los desacuerdos sobre estas mismas 15 salidas, así
+que su acuerdo de 1.00 está sobreajustado, igual que el 1.00 del retriever en calibración. Antes de usar la v2 hay que
+validarla con un lote nuevo de salidas etiquetadas.
+
 
 ## 6. Hallazgos concretos
 1. **Calibración del retriever.** Con una consulta genérica (tos, fiebre, disnea) y umbral 0.10, la nota de bronquitis de P002
@@ -125,6 +233,21 @@ demostración académica con datos sintéticos; no diagnostica ni recomienda tra
    respiratorios; la skill v2 aclara que un síntoma ausente no vuelve respiratoria una nota. Lección: los límites de una
    skill tienen que probarse con el modelo real, porque los tests con LLM simulado solo cubren el formato que uno
    imagina.
+6. **El 1.00 del retriever estaba sobreajustado.** Con el gold de calibración todo da 1.00, pero en el conjunto ciego el
+   acierto exacto cae a 0.50, la precisión a 0.60 y 3 de los 4 pacientes sin neumonía reciben falsos antecedentes
+   ("se descarta neumonía", una internación por fractura, una tuberculosis). El recall se mantiene alto (0.88): el retriever
+   encuentra las neumonías, incluso algunas por coincidencias accidentales ("proceso neumónico en base pulmonar" entra por
+   "pulmonar"), pero no sabe descartar. El hallazgo 1 (calibrar con el mismo set) se repite a otra escala: un conjunto
+   ciego es la única forma de saber cuánto generaliza.
+7. **Las métricas de DeepEval listas para usar no miden lo que miden las personas.** Contra el consenso de 3 personas,
+   el juez v1 acertó bien solo en "aceptable" (kappa 0.84, con G-Eval de calidad global). En los otros tres criterios el
+   kappa quedó entre -0.10 y 0.15: Faithfulness promedia afirmaciones y deja pasar un error entre muchas, NonAdvice
+   confunde un tratamiento registrado con un consejo y la completitud genérica no se centra en las omisiones. No eran
+   fallas del modelo juez sino de la definición de cada métrica. Reescribir los criterios como G-Eval con la definición
+   de las personas (juez v2) llevó el kappa a 1.00, 1.00 y 0.63. Ese número está sobreajustado (los criterios se
+   escribieron mirando estas 15 salidas) y todavía falta validarlo con un lote nuevo. Las personas detectaron además una
+   falla real del generador que no estaba plantada: el resumen del caso C7 omite los factores SHAP, y la calidad global
+   del juez la deja pasar.
 
 ## 7. Limitaciones
 Datos sintéticos; 19 notas (el retrieval léxico no cubre flexiones: "infiltrado" ≠ "infiltrados"); la consulta del RAG es fija
@@ -133,7 +256,10 @@ calibración de probabilidades (Clase 4); la interfaz y el LLM no tienen autenti
 verificador controla estructura, citas, orden y largo, pero no la fidelidad del contenido (que cada párrafo diga lo mismo
 que la nota citada) ni si una nota quedó en la sección correcta. Para eso haría falta revisión humana o un LLM-as-a-judge.
 La skill se probó con un solo modelo, y todas las notas del paciente entran en el prompt: con historiales largos haría
-falta resumir por tramos.
+falta resumir por tramos. En la evaluación con juez: la calibración usa 15 salidas y un solo modelo juez, con una sola
+repetición; los criterios v2 están ajustados a esas mismas salidas y necesitan un lote nuevo etiquetado para validarse;
+el falso positivo de S04 (calidad global aprueba un resumen sin los factores SHAP) sigue abierto; y el gold y los casos
+los armó el mismo equipo que construyó el sistema.
 
 ## 8. Alternativa: indexación por lotes (no implementada)
 Hoy el índice se arma en cada consulta. Con TF-IDF y pocas notas eso cuesta milisegundos; con embeddings, un reranker o

@@ -1,0 +1,69 @@
+{
+ "descripcion": "Conjunto CIEGO para el retriever: pacientes y notas sintéticos que NO se usaron para elegir la consulta ni el umbral (esos se calibraron con eval/retrieval_gold.json). Solo se cargan en la base temporal de la evaluación. Relevancia graduada: 2 = episodio de neumonía documentado; 1 = mención de un antecedente de neumonía sin detalle; 0 (o ausente) = no relevante. Cada caso indica qué pone a prueba.",
+ "pacientes": [
+  {"paciente_id": "B01", "nombre": "Benchmark B01", "sexo": "F", "edad": 66, "prueba": "sinónimos: NAC y consolidación, sin la palabra 'neumonía'",
+   "notas": [
+    {"nota_id": "N9011", "fecha": "2024-05-10", "tipo": "guardia", "texto": "Fiebre y tos productiva de 3 días. Rx de tórax con consolidación en lóbulo inferior izquierdo. Diagnóstico: NAC. Se indica amoxicilina por 7 días.", "relevancia": 2},
+    {"nota_id": "N9012", "fecha": "2024-09-02", "tipo": "control", "texto": "Hipertensión arterial controlada con enalapril. Sin cambios en la medicación."},
+    {"nota_id": "N9013", "fecha": "2025-03-15", "tipo": "vacunación", "texto": "Se aplica vacuna antigripal estacional."}
+   ]},
+  {"paciente_id": "B02", "nombre": "Benchmark B02", "sexo": "M", "edad": 52, "prueba": "negación: 'se descarta neumonía' (distractor léxico fuerte)",
+   "notas": [
+    {"nota_id": "N9021", "fecha": "2024-07-21", "tipo": "consulta", "texto": "Tos y fiebre de 38 °C. Rx de tórax sin infiltrados, se descarta neumonía. Bronquitis aguda, tratamiento sintomático."},
+    {"nota_id": "N9022", "fecha": "2025-01-30", "tipo": "control", "texto": "Dislipemia en tratamiento con estatinas. Perfil lipídico mejorado."}
+   ]},
+  {"paciente_id": "B03", "nombre": "Benchmark B03", "sexo": "F", "edad": 74, "prueba": "flexiones y plurales: 'infiltrados bilaterales', internación en UTI",
+   "notas": [
+    {"nota_id": "N9031", "fecha": "2023-08-14", "tipo": "internación", "texto": "Neumonía bilateral por influenza con infiltrados bilaterales. Internación en UTI con ventilación no invasiva durante 5 días.", "relevancia": 2},
+    {"nota_id": "N9032", "fecha": "2024-02-20", "tipo": "control", "texto": "Control posterior a la internación, radiografía con resolución de los infiltrados. Se indica vacuna antineumocócica.", "relevancia": 1},
+    {"nota_id": "N9033", "fecha": "2025-04-11", "tipo": "oftalmología", "texto": "Cataratas bilaterales. Se programa cirugía del ojo derecho."}
+   ]},
+  {"paciente_id": "B04", "nombre": "Benchmark B04", "sexo": "M", "edad": 59, "prueba": "sinónimo: 'proceso neumónico' (no coincide léxicamente con 'neumonía')",
+   "notas": [
+    {"nota_id": "N9041", "fecha": "2024-11-05", "tipo": "consulta", "texto": "Proceso neumónico en base pulmonar izquierda, tratado con levofloxacina por 7 días con buena respuesta.", "relevancia": 2},
+    {"nota_id": "N9042", "fecha": "2025-06-18", "tipo": "traumatología", "texto": "Tendinitis del hombro derecho. Se indica kinesiología."}
+   ]},
+  {"paciente_id": "B05", "nombre": "Benchmark B05", "sexo": "F", "edad": 81, "prueba": "distractores con términos de la consulta: 'internación' y 'antineumocócica', sin neumonía",
+   "notas": [
+    {"nota_id": "N9051", "fecha": "2023-12-02", "tipo": "internación", "texto": "Internación por fractura de cadera derecha. Cirugía con prótesis parcial y alta a los 6 días."},
+    {"nota_id": "N9052", "fecha": "2024-04-09", "tipo": "vacunación", "texto": "Se aplica vacuna antineumocócica polisacárida 23-valente."},
+    {"nota_id": "N9053", "fecha": "2025-02-14", "tipo": "control", "texto": "Osteoporosis en tratamiento con calcio y vitamina D."}
+   ]},
+  {"paciente_id": "B06", "nombre": "Benchmark B06", "sexo": "M", "edad": 70, "prueba": "dos episodios relevantes y un distractor muy parecido (exacerbación de EPOC con antibiótico e internación)",
+   "notas": [
+    {"nota_id": "N9061", "fecha": "2022-06-10", "tipo": "internación", "texto": "Neumonía adquirida en la comunidad en lóbulo medio. Internación 4 días con antibiótico endovenoso.", "relevancia": 2},
+    {"nota_id": "N9062", "fecha": "2023-10-03", "tipo": "internación", "texto": "Exacerbación de EPOC con aumento de disnea. Internación con broncodilatadores, corticoides y antibiótico. Rx de tórax sin infiltrado."},
+    {"nota_id": "N9063", "fecha": "2024-09-27", "tipo": "consulta", "texto": "Nuevo episodio de neumonía en base derecha confirmado por radiografía, tratamiento ambulatorio con antibiótico.", "relevancia": 2}
+   ]},
+  {"paciente_id": "B07", "nombre": "Benchmark B07", "sexo": "F", "edad": 77, "prueba": "neumonía aspirativa y distractor 'oxigenoterapia' por EPOC",
+   "notas": [
+    {"nota_id": "N9071", "fecha": "2024-01-19", "tipo": "internación", "texto": "Neumonía aspirativa en contexto de ACV con trastorno deglutorio. Tratamiento con ampicilina-sulbactam.", "relevancia": 2},
+    {"nota_id": "N9072", "fecha": "2024-08-30", "tipo": "neumonología", "texto": "EPOC severa con oxigenoterapia domiciliaria crónica de 2 litros por minuto."}
+   ]},
+  {"paciente_id": "B08", "nombre": "Benchmark B08", "sexo": "M", "edad": 63, "prueba": "término coloquial: 'pulmonía'",
+   "notas": [
+    {"nota_id": "N9081", "fecha": "2023-05-22", "tipo": "consulta", "texto": "Refiere pulmonía hace dos meses tratada en otra institución con antibiótico oral, sin internación.", "relevancia": 2},
+    {"nota_id": "N9082", "fecha": "2024-10-14", "tipo": "control", "texto": "Diabetes tipo 2 con buen control metabólico."}
+   ]},
+  {"paciente_id": "B09", "nombre": "Benchmark B09", "sexo": "F", "edad": 58, "prueba": "neumonía viral (COVID-19) con requerimiento de oxígeno",
+   "notas": [
+    {"nota_id": "N9091", "fecha": "2021-07-08", "tipo": "internación", "texto": "Neumonía por SARS-CoV-2 con requerimiento de oxígeno por cánula nasal. Alta a los 9 días.", "relevancia": 2},
+    {"nota_id": "N9092", "fecha": "2024-03-03", "tipo": "control", "texto": "Hipotiroidismo en tratamiento con levotiroxina."}
+   ]},
+  {"paciente_id": "B10", "nombre": "Benchmark B10", "sexo": "M", "edad": 31, "prueba": "sin antecedentes respiratorios",
+   "notas": [
+    {"nota_id": "N9101", "fecha": "2024-06-06", "tipo": "dermatología", "texto": "Acné leve. Se indica tratamiento tópico."},
+    {"nota_id": "N9102", "fecha": "2025-02-02", "tipo": "traumatología", "texto": "Esguince de rodilla izquierda jugando al básquet."}
+   ]},
+  {"paciente_id": "B11", "nombre": "Benchmark B11", "sexo": "F", "edad": 45, "prueba": "mención breve del antecedente dentro de una nota de control",
+   "notas": [
+    {"nota_id": "N9111", "fecha": "2024-12-12", "tipo": "control", "texto": "Control anual sin hallazgos. Antecedentes: neumonía en la infancia, apendicectomía a los 20 años.", "relevancia": 1},
+    {"nota_id": "N9112", "fecha": "2025-05-20", "tipo": "ginecología", "texto": "Control ginecológico normal."}
+   ]},
+  {"paciente_id": "B12", "nombre": "Benchmark B12", "sexo": "M", "edad": 49, "prueba": "otras enfermedades pulmonares que no son neumonía (tuberculosis, neumotórax)",
+   "notas": [
+    {"nota_id": "N9121", "fecha": "2022-03-17", "tipo": "infectología", "texto": "Tuberculosis pulmonar con baciloscopía positiva. Completa tratamiento antituberculoso de 6 meses."},
+    {"nota_id": "N9122", "fecha": "2024-07-25", "tipo": "guardia", "texto": "Neumotórax espontáneo derecho. Se coloca drenaje pleural con buena evolución."}
+   ]}
+ ]
+}
