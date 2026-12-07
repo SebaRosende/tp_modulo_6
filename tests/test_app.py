@@ -43,6 +43,20 @@ def test_historial_muestra_todas_las_notas_y_marca_las_recuperadas():
     assert all(f"N00{i}" in md for i in range(1, 5))
     assert "Recuperada por RAG" in md and "No recuperada por RAG" in md
 
+def test_historial_resumen_llm_se_muestra_y_no_se_guarda():
+    from tests.test_historia import CUERPO_P001
+    at = _app()
+    pac(at, "P001")
+    at.sidebar.radio(key="pantalla").set_value("Historial").run(); _ok(at)
+    assert _btn(at, "Generar resumen de la historia").disabled          # sin LLM_API_KEY
+    notas_antes = len(database.list_notes("P001"))
+    with patch.object(llm, "disponible", return_value=True), patch.object(llm, "invocar", return_value=CUERPO_P001):
+        at.run(); _ok(at)
+        _btn(at, "Generar resumen de la historia").click().run(); _ok(at)
+    md = _md(at)
+    assert "Resumen de historia clínica" in md and "Marta Quiroga (P001)" in md and "### Antecedentes respiratorios" in md
+    assert len(database.list_notes("P001")) == notas_antes               # solo se muestra
+
 def pac(at, pid):
     sb = at.sidebar.selectbox(key="paciente")
     sb.set_value(next(o for o in sb.options if o.startswith(pid))).run(); _ok(at)
@@ -148,6 +162,6 @@ def test_chat():
     assert "frecuencia cardíaca" in md and "alergias a medicamentos" in md
 
 if __name__ == "__main__":
-    for f in (test_motivo_tiene_limite_de_caracteres, test_historial_muestra_todas_las_notas_y_marca_las_recuperadas, test_caso_con_antecedentes, test_caso_sin_antecedentes_con_correccion, test_dato_obligatorio_faltante, test_volver_a_predecir, test_chat):
+    for f in (test_motivo_tiene_limite_de_caracteres, test_historial_muestra_todas_las_notas_y_marca_las_recuperadas, test_historial_resumen_llm_se_muestra_y_no_se_guarda, test_caso_con_antecedentes, test_caso_sin_antecedentes_con_correccion, test_dato_obligatorio_faltante, test_volver_a_predecir, test_chat):
         f(); print("OK", f.__name__)
     print("tests de interfaz OK")

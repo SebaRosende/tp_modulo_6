@@ -13,11 +13,12 @@ def disponible():
 def modelo_nombre():
     return os.getenv("LLM_MODEL", "gpt-4o-mini")
 
-def invocar(prompt: str) -> str:
+def invocar(prompt: str, sistema: str | None = None) -> str:
+    """`sistema` (opcional) va como mensaje de sistema; así se pasan las instrucciones de una skill."""
     from langchain_openai import ChatOpenAI
     llm = ChatOpenAI(model=modelo_nombre(), api_key=os.getenv("LLM_API_KEY"),
                      base_url=os.getenv("LLM_BASE_URL") or None, temperature=0)
-    return llm.invoke(prompt).content
+    return llm.invoke([("system", sistema), ("human", prompt)] if sistema else prompt).content
 
 
 def generar_nota_consulta(state, review=None):

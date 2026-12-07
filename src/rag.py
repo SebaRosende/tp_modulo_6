@@ -82,17 +82,3 @@ class NotasRetriever:
 
     def buscar(self, paciente_id, consulta=CONSULTA_BASE, k=TOP_K, min_score=MIN_NOTE_SCORE):
         return self.buscar_detalle(paciente_id, consulta, k, min_score)["recuperadas"]
-
-
-def como_tool_langchain():
-    """La misma tool como StructuredTool de LangChain, para enlazarla a un LLM (`llm.bind_tools([...])`). Solo expone
-    `paciente_id`: la consulta, el top-k y el umbral quedan fijos para que el agente no pueda ampliar la búsqueda."""
-    from langchain_core.tools import StructuredTool
-
-    def buscar_antecedentes_neumonia(paciente_id: str) -> dict:
-        """Busca antecedentes de neumonía en el historial clínico de UN paciente y devuelve las notas pertinentes."""
-        r = recuperar_notas_paciente(paciente_id)
-        return {"paciente_id": paciente_id, "indexadas": r["indexadas"],
-                "notas": [{k: n[k] for k in ("nota_id", "fecha", "tipo", "texto", "score")} for n in r["recuperadas"]]}
-
-    return StructuredTool.from_function(buscar_antecedentes_neumonia)

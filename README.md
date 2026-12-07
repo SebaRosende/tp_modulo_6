@@ -36,7 +36,7 @@ lateral se elige paciente, pantalla y variante.
 | | B · Reglas | Regla del paciente y árbol sustituto que imita al RandomForest (fidelidad en test). |
 | | C · ¿Qué cambiaría? | Mueve valores y recalcula con el modelo real. |
 | | D · Errores y fairness | Matriz de confusión por subgrupo (sexo, franja etaria) calculada sobre el test. |
-| **Historial** | (sin variante) | Muestra todas las notas clínicas del paciente seleccionado, incluidas las notas LLM de consultas finalizadas, y marca cuáles recuperó el RAG para la consulta actual. |
+| **Historial** | (sin variante) | Muestra todas las notas clínicas del paciente seleccionado, incluidas las notas LLM de consultas finalizadas, y marca cuáles recuperó el RAG para la consulta actual. «Generar resumen de la historia (LLM)» redacta un resumen con la skill `skills/resumen-historia-clinica/` (solo se muestra, no se guarda; requiere `LLM_API_KEY`). |
 
 Enlaces directos: `http://localhost:8501/?screen=medico&v=A&caso=P001&demo=1`
 (`screen` = paciente | medico | explica | historial; `v` = A–D cuando corresponde; `caso` = P001–P006; `demo=1` carga la ficha de ejemplo y ejecuta).
@@ -95,12 +95,15 @@ python -m tests.test_app           # recorre la interfaz sin navegador (streamli
 python -m tests.test_database      # comprueba la base SQLite y el guardado de consultas
 python -m tests.test_llm           # comprueba la nota LLM con respuestas simuladas, sin llamadas externas
 python -m tests.test_rag           # la tool de recuperación filtra por SQL, indexa solo al paciente y ve notas nuevas
+python -m tests.test_historia      # tool de historia completa, skill y verificador del resumen (LLM simulado)
 ```
 
 ## Estructura
 ```
 app.py · demo.py · setup_all.py
-src/    config, database, ml, explain, global_explain, fairness, rag, nodes, pipeline, graph, llm, entrevista, casos
+src/    config, database, ml, explain, global_explain, fairness, rag, nodes, pipeline, graph, llm, entrevista, casos,
+        herramientas (tools del agente), skills (carga de skills), historia (resumen de la historia clínica)
+skills/ resumen-historia-clinica/SKILL.md + encabezado.md  <- formato del resumen de historia (editable sin tocar código)
 ui/     comun, estado, paciente, medico, explica, historial <- pantallas de Streamlit
 data/   generate_data.py, generate_notes.py, pacientes_sintetico.csv, pacientes.csv, notas_clinicas.csv, test_split.csv
 eval/   cases.json, retrieval_gold.json, judge_prompt.md, run_eval.py

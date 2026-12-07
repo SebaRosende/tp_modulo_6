@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from src import database, rag
+from src import database, herramientas, rag
 
 
 def test_tool_recuperacion_por_paciente():
@@ -34,10 +34,10 @@ def test_tool_recuperacion_por_paciente():
                                        "Neumonía con infiltrado pulmonar; se indica antibiótico.", "llm:test")
         assert [n["nota_id"] for n in retriever.buscar("P003")] == [f"N{1_000_000 + cid:07d}"]
 
-        # La misma función expuesta como tool de LangChain, con paciente_id como único argumento.
-        tool = rag.como_tool_langchain()
-        assert set(tool.args) == {"paciente_id"}
-        assert [n["nota_id"] for n in tool.invoke({"paciente_id": "P004"})["notas"]] == ["N011"]
+        # La misma búsqueda expuesta como tool de LangChain fijada al paciente: el LLM no le pasa argumentos.
+        tool = next(t for t in herramientas.tools_para("P004") if t.name == "buscar_antecedentes_neumonia")
+        assert tool.args == {}
+        assert [n["nota_id"] for n in tool.invoke({})["notas"]] == ["N011"]
 
 
 if __name__ == "__main__":

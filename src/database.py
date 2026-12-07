@@ -118,6 +118,16 @@ def list_patients():
     return pd.DataFrame([dict(row) for row in rows], columns=["paciente_id", "nombre", "sexo", "edad"])
 
 
+def get_patient(paciente_id):
+    """Datos de un paciente por SQL (`WHERE paciente_id = ?`), o None si no existe."""
+    initialize()
+    with _connection() as conn:
+        row = conn.execute(
+            "SELECT paciente_id, nombre, sexo, edad FROM patients WHERE paciente_id = ?", (paciente_id,)
+        ).fetchone()
+    return dict(row) if row else None
+
+
 def list_notes(paciente_id=None):
     initialize()
     with _connection() as conn:
