@@ -11,9 +11,17 @@ decide, un LLM redacta el borrador de una nota que el médico edita y guarda en 
 Todos los datos son **sintéticos** (historias clínicas simuladas). **No es una herramienta diagnóstica.** El diseño, la
 evaluación y los hallazgos están en [docs/informe.md](docs/informe.md).
 
-| Revisión del médico (P001) | Formulario del paciente (P003) |
+| Paciente · formulario | Paciente · chat guiado |
 |---|---|
-| ![Pantalla Médico: resumen para revisión con evidencia](docs/img/ui-medico.png) | ![Pantalla Paciente: formulario de preconsulta](docs/img/ui-paciente.png) |
+| ![Pantalla Paciente: formulario de preconsulta](docs/img/ui_paciente_01.png) | ![Pantalla Paciente: chat guiado](docs/img/ui_paciente_02.png) |
+
+| Médico · resumen para revisión | Médico · clasificador y acciones de la consulta |
+|---|---|
+| ![Pantalla Médico: resumen con lo declarado por el paciente](docs/img/ui_medico_01.png) | ![Pantalla Médico: resultado del clasificador, antecedentes, faltantes y botones Generar nota nueva y Finalizar consulta](docs/img/ui_medico_02.png) |
+
+| Médico · paneles Paciente, Clasificador e Historial | Historial del paciente |
+|---|---|
+| ![Pantalla Médico: paneles con Predicción incorrecta en el Clasificador y la decisión del agente](docs/img/ui_medico_03.png) | ![Pantalla Historial: notas del paciente y marca de recuperación por el RAG](docs/img/ui_historial.png) |
 
 ---
 
