@@ -1,5 +1,6 @@
 """Gold set del retriever en dos partes:
-- calibración: eval/retrieval_gold.json sobre los 6 pacientes de la app (con él se eligieron consulta y umbral);
+- calibración: eval/retrieval_gold.json sobre los 6 pacientes de la app (con él se eligieron consulta y umbral); P007,
+  armado después para mostrar las decisiones del agente, va en su propio split ("demo del agente");
 - ciego: eval/retrieval_benchmark.json, pacientes y notas que solo existen en la base temporal de la evaluación.
 Relevancia graduada (2 = episodio de neumonía, 1 = mención del antecedente); en las métricas binarias, relevante = 1 o 2."""
 import json
@@ -18,8 +19,8 @@ def gold():
     for g in json.loads((EV / "retrieval_gold.json").read_text(encoding="utf-8")):
         rel = g["relevantes"]
         rel = rel if isinstance(rel, dict) else {n: 2 for n in rel}
-        out.append({"paciente_id": g["paciente_id"], "split": "calibración", "relevancia": rel,
-                    "prueba": "pacientes de la app (usados para calibrar consulta y umbral)"})
+        out.append({"paciente_id": g["paciente_id"], "split": g.get("split", "calibración"), "relevancia": rel,
+                    "prueba": g.get("prueba", "pacientes de la app (usados para calibrar consulta y umbral)")})
     for p in _ciego()["pacientes"]:
         out.append({"paciente_id": p["paciente_id"], "split": "ciego", "prueba": p["prueba"],
                     "relevancia": {n["nota_id"]: n["relevancia"] for n in p["notas"] if n.get("relevancia")}})

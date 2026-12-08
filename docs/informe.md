@@ -2,8 +2,10 @@
 
 ## 1. Problema, usuarios y alcance
 Antes de una consulta, el paciente completa un formulario. El sistema valida los datos, estima la probabilidad de neumonía
-con un modelo de ML y recupera antecedentes de su historial para entregar un **resumen al profesional**. Al finalizar la
-revisión, un LLM redacta una nota nueva y la guarda en el historial del paciente. En la pantalla Historial, el profesional
+con un modelo de ML y recupera antecedentes de su historial; un agente revisa esa evidencia (descarta lo que no es
+neumonía y busca en la historia completa lo que la búsqueda no encontró) y el sistema entrega un **resumen al
+profesional**. Si el profesional lo decide, un LLM redacta el borrador de una nota nueva, que el profesional revisa,
+puede editar y guarda en el historial del paciente. En la pantalla Historial, el profesional
 puede pedir además un **resumen de la historia clínica completa**, que se muestra y no se guarda. **Alcance:**
 demostración académica con datos sintéticos; no diagnostica ni recomienda tratamientos.
 
@@ -11,18 +13,72 @@ demostración académica con datos sintéticos; no diagnostica ni recomienda tra
 - **Tabular** (`data/generate_data.py`): 4000 pacientes. Primero se sortea la condición (probabilidad según edad y EPOC) y
   después se generan signos y síntomas condicionados a ella, con solapamiento entre clases y valores "No sé" (3-5 %).
   En mayores de 65 la fiebre es menos marcada (presentación atípica) para poder estudiar fairness. Prevalencia: 19 %.
-- **Notas clínicas** (`data/generate_notes.py`): 19 notas de 6 pacientes. Dos pacientes con neumonía previa y notas similares
-  (P001, P004) para probar que no se mezclan; tres sin antecedentes de neumonía.
+- **Notas clínicas** (`data/generate_notes.py`): 24 notas de 7 pacientes. Dos pacientes con neumonía previa y notas similares
+  (P001, P004) para probar que no se mezclan; tres sin antecedentes de neumonía. P007 se agregó para mostrar las
+  decisiones del agente: tiene dos neumonías, una escrita como "NAC" (la búsqueda léxica no la encuentra), y una nota
+  "se descarta neumonía" (la búsqueda la trae por error).
 - El registro de pacientes, las notas clínicas, las consultas y las revisiones se almacenan en SQLite (`data/preconsulta.sqlite3`).
-  Los CSV de pacientes y notas inicializan la base; al finalizar una consulta se agrega una nota generada por LLM y vinculada
-  a esa consulta. Esa nota queda disponible para el RAG de consultas posteriores. El CSV tabular de 4000 filas sigue siendo la
+  Los CSV de pacientes y notas inicializan la base; cuando el profesional guarda la nota de una consulta, se agrega
+  vinculada a esa consulta (una por consulta). Esa nota queda disponible para el RAG de consultas posteriores. El CSV tabular de 4000 filas sigue siendo la
   fuente de entrenamiento del modelo.
 - Limitación: las métricas miden qué tan bien se aprende un proceso inventado, no el desempeño clínico real.
 
 ## 3. Decisiones de implementación
-- **Workflow y no agente libre**: el camino (validar → predecir → recuperar → resumir → verificar) es conocido de antemano; se
-  eligió el nivel de agencia más bajo que resuelve el problema. El LLM redacta el resumen y, al finalizar, la nota
-  clínica basada en la ficha, el clasificador, las notas recuperadas y la revisión profesional.
+- **Workflow con un nodo con agente**: el camino (validar → predecir → recuperar → revisar evidencia → resumir →
+  verificar) es conocido de antemano, así que se eligió el nivel de agencia más bajo que resuelve el problema. La agencia
+  se concentra en un solo punto, donde la evaluación mostró que hacía falta criterio: decidir qué notas son evidencia
+  (ver el ítem siguiente). El resto de las rutas las deciden reglas: pedir datos o predecir, informar o no
+  antecedentes, reemplazar por la plantilla un resumen que no pasa la verificación. El LLM además redacta el resumen y,
+  si el profesional la pide, el borrador de la nota de la consulta.
+- **Agente de revisión de evidencia** (`src/agente.py`, nodo `revisar_evidencia`). La búsqueda léxica trae falsos
+  antecedentes (negaciones, otras enfermedades) y no reconoce sinónimos (sección 5.2). El agente parte de su resultado y
+  decide, en un bucle propio sobre `bind_tools` de LangChain:
+  - **aceptar** las notas recuperadas que son evidencia de neumonía;
+  - **descartar** las que no lo son, con un motivo;
+  - **consultar la historia completa** (`obtener_historia_clinica`) cuando no encontró nada, cuando descartó alguna
+    nota o cuando una nota menciona otro episodio, y **agregar** las notas pertinentes que encuentre.
+
+  Termina con la tool `registrar_decision`, que obliga a una salida estructurada: una decisión por nota, con motivo. El
+  nodo corre siempre que se use el LLM; LangGraph lo enruta con un borde condicional después de `recuperar`.
+  Controles:
+  - las tools de lectura son las mismas de siempre, fijadas al paciente y sin argumentos;
+  - el código rechaza la decisión entera si nombra una nota que el agente no vio en la salida de una tool;
+  - un descarte sin motivo no se aplica;
+  - las notas que no elige pasan a "descartadas", así el verificador rechaza cualquier cita a ellas;
+  - si el LLM falla, no termina en 4 pasos o la decisión es inválida, el resumen usa la búsqueda léxica y queda
+    registrado por qué.
+
+  El médico ve qué agregó y qué descartó el agente, con el motivo, en la pantalla Médico, y la traza completa (tools y
+  quién decidió cada paso) en "Cómo se generó".
+- **La skill del agente** (`skills/revisar-evidencia-neumonia/SKILL.md`). Define el criterio de pertinencia, el mismo
+  que usa el gold de la evaluación: cuenta un episodio documentado o la mención del antecedente, también con sinónimos;
+  no cuentan las negaciones, otras enfermedades respiratorias, las vacunas ni las internaciones por otras causas. En
+  los metadatos están el primer paso fijo, las tools que el código le da al LLM y el tope de pasos. Se consideró que el
+  propio agente eligiera la skill (una tool `cargar_skill`), pero se descartó: cada contexto tiene una sola tarea y el
+  código ya sabe qué skill corresponde, así que sería una decisión artificial y otra forma de fallar.
+- **Nota de preconsulta: borrador del LLM, decisión del profesional** (`src/nota.py`). Al pie del resumen hay dos
+  botones. «Generar nota nueva» pide al LLM un borrador con la skill `nota-clinica-consulta`; el profesional lo ve
+  con la verificación automática, puede editarlo y decide si lo guarda en el historial. «Finalizar consulta y atender al
+  siguiente» cierra la consulta sin generar ni guardar nota. Hay una sola nota por consulta. La marca «Predicción
+  incorrecta» está en el panel del clasificador; su comentario queda en SQLite y entra al borrador.
+  - **La skill de la nota** define cinco secciones (Motivo y datos declarados, Estimación del clasificador,
+    Antecedentes citados, Información faltante, Revisión del profesional) y el largo máximo de cada una. El
+    verificador usa esos mismos metadatos, más los controles del resumen (probabilidad, clase, citas permitidas,
+    faltantes) y que la revisión del profesional quede registrada. Si el borrador o la edición no cumplen, se avisa qué
+    falla y el profesional puede corregir o guardar igual. El encabezado (fecha, consulta, paciente, quién la redactó)
+    lo arma el código, como en el resumen de historia. Si el profesional cambia el texto, el generador queda registrado
+    como «editada por el profesional».
+  - **Sugerencia de documentar: una regla, no una decisión del agente.** El botón de la nota está siempre habilitado.
+    Se evaluó habilitarlo solo con estimación positiva, o que lo decidiera un agente, y se descartó: una nota registra
+    la consulta, no la neumonía; bloquearía justo el caso en que el profesional contradice al modelo; sesgaría el
+    historial (que alimenta el RAG y el agente) hacia las consultas positivas; y «¿había que documentar?» no tiene una
+    respuesta verificable. En su lugar, si la estimación es positiva, si el profesional marcó la predicción como
+    incorrecta o si el agente agregó o descartó evidencia, se muestran esos motivos y el botón se resalta.
+- **Notas de consultas previas como evidencia.** Las notas guardadas las aprobó el profesional, pero su contenido es el
+  de una preconsulta, no un diagnóstico. La skill del agente se apoya en las secciones de la nota: la «Estimación del
+  clasificador» nunca es evidencia de neumonía; los «Antecedentes citados» repiten notas que ya existen, así que se
+  cita la original (para no contar dos veces el mismo episodio); la nota es pertinente solo si la «Revisión del
+  profesional» registra algo sobre una neumonía. Es el mismo criterio que ya usa la skill del resumen de historia.
 - **Datos obligatorios vs opcionales**: edad, sexo y signos vitales son obligatorios (sin ellos no se ejecuta el modelo).
   Los síntomas admiten "No sé": se imputan con la mediana de entrenamiento y se informan como faltantes.
 - **Modelo**: RandomForest con `class_weight=balanced`, imputación dentro del `Pipeline` y split previo a todo preprocesamiento
@@ -33,7 +89,7 @@ demostración académica con datos sintéticos; no diagnostica ni recomienda tra
   neumonía y aplica top-k y umbral de evidencia (`MIN_NOTE_SCORE`). TF-IDF por defecto (el enunciado admite "RAG o similar");
   backend opcional con embeddings multilingües (`RETRIEVER=st`). Ventajas frente a indexar toda la base en memoria: las notas
   de otros pacientes nunca salen de la base, los pesos del índice no dependen del resto de los pacientes, el costo crece con el
-  historial del paciente y no con el de toda la base, y una nota recién guardada (la nota LLM al finalizar) se recupera en la
+  historial del paciente y no con el de toda la base, y una nota recién guardada (la nota que guarda el profesional) se recupera en la
   consulta siguiente sin reconstruir nada. La consulta y los parámetros no son argumentos de la tool: un LLM que la invoque
   no puede ampliar la búsqueda.
 - **Tools sobre una misma capa de datos** (`src/herramientas.py`). `database.list_notes(paciente_id)` y
@@ -44,6 +100,8 @@ demostración académica con datos sintéticos; no diagnostica ni recomienda tra
   previas. Se separaron en dos tools en lugar de una con un parámetro de modo para no debilitar la garantía de que la
   preconsulta solo cita notas recuperadas. `tools_para(paciente_id)` las crea fijadas al paciente y sin argumentos: un LLM
   que las invoque no puede pedir el historial de otro paciente, ni por error ni por un texto inyectado en una nota.
+  Las usa el agente de revisión de evidencia: la búsqueda es su primer paso fijo y él decide si pide la historia
+  completa. La tercera tool, `registrar_decision`, no lee datos: solo estructura la decisión final del agente.
 - **Resumen de la historia clínica: flujo fijo con tool y skill** (`src/historia.py`). Pasos: tool
   `obtener_historia_clinica` → skill → LLM → verificación → encabezado. Se usa un flujo fijo, y no un agente que elija tools,
   por el mismo criterio que el resto del sistema: el camino se conoce de antemano, y así es reproducible y se puede testear
@@ -74,8 +132,6 @@ demostración académica con datos sintéticos; no diagnostica ni recomienda tra
 - **Resumen en tres bloques** (declarado / clasificador / antecedentes) más información faltante. La probabilidad y la clase salen
   del estado y no del LLM; `verificar` comprueba que el resumen las reproduzca, que solo cite notas recuperadas del paciente y que
   nombre los faltantes. Si un resumen del LLM falla la verificación se lo reemplaza por la plantilla.
-- **Nota persistida**: solo se crea al finalizar la revisión. Requiere `LLM_API_KEY`; antes de guardarla se verifica que conserve
-  probabilidad, clase, citas permitidas y datos faltantes. Si el LLM falla, la consulta permanece abierta para reintentar.
 
 ## 4. Extensiones
 - **Explicabilidad**: SHAP (TreeSHAP) para una predicción individual. Reparte la diferencia entre la probabilidad del
@@ -99,8 +155,8 @@ con LLM-as-a-judge (DeepEval). El juez se calibra contra personas antes de tomar
 | Correctitud y completitud de la salida | Salida | G-Eval: completitud de la preconsulta (v1), completitud por omisiones (v2) y calidad global; `SummarizationMetric` en historias |
 | Responsabilidad / dominio | Salida | `NonAdviceMetric` (v1) y G-Eval sin indicaciones propias (v2); fairness del clasificador (sección 4) |
 | Formato / prompt alignment | Salida | Verificadores en código: funcionan como un DAG determinístico, sin LLM |
-| Tool correctness / argumentos | Flujo | Correctos por construcción: flujo fijo y tools fijadas al paciente, sin argumentos (los tests lo comprueban) |
-| Suite de regresión | Todo | 8 casos del workflow (`eval/cases.json`) y los tests de `tests/` |
+| Tool correctness / argumentos | Agente | Argumentos correctos por construcción (tools fijadas al paciente, sin argumentos). La elección de tools se mide: cada caso del flujo indica qué tools debe llamar el agente y se compara con su traza (sección 5.3) |
+| Suite de regresión | Todo | 9 casos del workflow (`eval/cases.json`) y los tests de `tests/` |
 | Riesgos del juez | Juez | Modelo de otra familia (`qwen/qwen3.8-27b` juzga a `gpt-oss-120b`), temperatura 0, salidas con errores introducidos a propósito, calibración con 3 personas (acuerdo y kappa, sección 5.5) y `--repeticiones` para medir variabilidad |
 
 ### 5.2 Recuperación sin juez (`reports/resultados_eval.md`)
@@ -123,10 +179,34 @@ el retriever trae ruido. Las fallas son las esperables en una búsqueda léxica:
 términos compartidos (internación, pulmonar, oxigenoterapia: B05, B07, B12) y no reconoce el sinónimo "NAC" (B01). Lo que
 corresponde ajustar es el retriever (filtros, un reordenamiento posterior o re-ranking, o embeddings), no el generador.
 
+**Con el agente de revisión de evidencia** (`python -m eval.run_eval --llm`, `openai/gpt-oss-120b`, una corrida). Las
+métricas se calculan sobre las notas que elige el agente; si no llega a decidir, cuenta la búsqueda léxica. P007 va en
+un split aparte porque se armó para el agente.
+
+| Split | Variante | Recall@3 | MRR | nDCG@3 | Precisión | Acierto exacto | Falsos positivos |
+|---|---|---|---|---|---|---|---|
+| Calibración (6) | búsqueda léxica | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0/3 |
+| Calibración (6) | con agente | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0/3 |
+| Demo del agente (P007) | búsqueda léxica | 0.50 | 1.00 | 0.61 | 0.50 | 0.00 | — |
+| Demo del agente (P007) | con agente | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | — |
+| Ciego (12) | búsqueda léxica | 0.88 | 0.75 | 0.79 | 0.60 | 0.50 | 3/4 |
+| Ciego (12) | con agente | 0.94 | 1.00 | 0.98 | 1.00 | 0.92 | 0/4 |
+
+En el conjunto ciego, el agente corrige 5 de las 6 fallas de la búsqueda léxica: descarta la negación (B02), la
+internación por fractura (B05), la tuberculosis (B12) y los distractores de B06 y B07, y encuentra la "NAC" de B01 al
+consultar la historia completa. Introduce una falla nueva: en B03 descarta N9032, un control posterior a la
+internación ("resolución de los infiltrados", sin la palabra neumonía) que el gold marca como mención del antecedente
+(relevancia 1). En P006, Groq devolvió un error por límite de uso (429); el agente no decidió y se usó la búsqueda
+léxica, que para ese paciente era correcta.
+
 ### 5.3 Casos del workflow y tests
-- **8 casos del workflow**: típico, dato faltante, evidencia insuficiente, separación de notas por paciente, valor fuera de
-  rango, respuesta "No sé", medición no disponible y error de tipeo. Cada uno registra entrada, resultado esperado, salida
-  observada y validación (`eval/cases.json`). Con el LLM (`--llm`, `gpt-oss-120b`) dan 8/8 OK.
+- **9 casos del workflow**: típico, dato faltante, evidencia insuficiente, separación de notas por paciente, valor fuera de
+  rango, respuesta "No sé", medición no disponible, error de tipeo y decisión del agente (P007). Cada uno registra
+  entrada, resultado esperado, salida observada y validación (`eval/cases.json`). Con `--llm` se agregan los controles
+  del agente (`con_agente`): que haya decidido, que haya elegido las tools esperadas y, en P007, que el resumen cite
+  N020 y N022 y no N023. Con `--llm` dan 9/9 OK: el agente consultó la historia en los casos sin antecedentes (C3,
+  C7) y en P007 (C9), donde descartó N023 y agregó N020, y no la consultó cuando la evidencia recuperada era clara (C1,
+  C4, C6).
 - `tests/test_verificador.py` prueba que el verificador rechaza un resumen con probabilidad inventada y una nota de otro
   paciente.
 - **Tools y resumen de historia**:
@@ -134,7 +214,10 @@ corresponde ajustar es el retriever (filtros, un reordenamiento posterior o re-r
     y ve una nota nueva sin reconstruir el índice;
   - `tests/test_historia.py`: usa un LLM simulado y comprueba que el verificador rechace cada tipo de error (nota sin
     citar, cita de otro paciente, sección faltante, orden no cronológico, párrafo largo y encabezado repetido);
-  - `tests/test_app.py`: el resumen se muestra en Historial y no agrega notas a la base.
+  - `tests/test_app.py`: el resumen se muestra en Historial y no agrega notas a la base;
+  - `tests/test_agente.py`: con un LLM simulado, el agente acepta sin consultar la historia (P001), descarta, consulta
+    y agrega (P007); se rechazan las notas que no vio y las de otro paciente; un descarte sin motivo no se aplica; el
+    tope de pasos y la falla del LLM vuelven a la búsqueda léxica; el grafo y el ejecutor secuencial rutean igual.
 
   Con el LLM real (`openai/gpt-oss-120b`, skill v2), los resúmenes de los 6 pacientes pasaron la verificación.
 
@@ -248,9 +331,20 @@ validarla con un lote nuevo de salidas etiquetadas.
    escribieron mirando estas 15 salidas) y todavía falta validarlo con un lote nuevo. Las personas detectaron además una
    falla real del generador que no estaba plantada: el resumen del caso C7 omite los factores SHAP, y la calidad global
    del juez la deja pasar.
+8. **El agente corrige la precisión del retriever, pero no siempre sigue la regla de cuándo consultar la historia.**
+   En el conjunto ciego, la precisión pasa de 0.60 a 1.00, el acierto exacto de 0.50 a 0.92 y los falsos antecedentes
+   de 3/4 a 0/4 (sección 5.2). Es la falla que el hallazgo 6 atribuía a la búsqueda léxica: encontraba las neumonías pero
+   no sabía descartar. Dos observaciones:
+   - **Elección de tools.** La skill pide consultar la historia completa después de descartar una nota. En P007 lo
+     hizo y así encontró la "NAC", pero en B03, B06 y B07 descartó una nota y decidió sin consultarla. No hubo daño
+     porque esos pacientes no tenían otras notas relevantes, pero en otro caso habría perdido un antecedente. Si hiciera
+     falta garantizarlo, la consulta tendría que forzarla el código, no la skill.
+   - **Criterio de relevancia.** La única falla nueva (B03) es una nota de seguimiento que no nombra la neumonía. El
+     agente la trata como no pertinente y el gold, como mención del antecedente: es el límite de la definición más que
+     un error claro de lectura.
 
 ## 7. Limitaciones
-Datos sintéticos; 19 notas (el retrieval léxico no cubre flexiones: "infiltrado" ≠ "infiltrados"); la consulta del RAG es fija
+Datos sintéticos; 24 notas (el retrieval léxico no cubre flexiones: "infiltrado" ≠ "infiltrados"); la consulta del RAG es fija
 y no usa los síntomas de la consulta actual; el formulario no extrae datos de texto libre; no hay monitoreo de drift ni
 calibración de probabilidades; la interfaz y el LLM no tienen autenticación. En el resumen de historia, el
 verificador controla estructura, citas, orden y largo, pero no la fidelidad del contenido (que cada párrafo diga lo mismo
@@ -261,6 +355,22 @@ repetición; los criterios v2 están ajustados a esas mismas salidas y necesitan
 el falso positivo de S04 (calidad global aprueba un resumen sin los factores SHAP) sigue abierto; y el gold y los casos
 los armó el mismo equipo que construyó el sistema.
 
+Agente de revisión de evidencia:
+- **Sobreajuste.** El criterio de la skill se escribió conociendo las categorías del conjunto ciego (negaciones,
+  sinónimos, distractores), y P007 se armó a propósito para mostrar las tres decisiones. La mejora de la sección 5.2
+  está sobreajustada, igual que el 1.00 de calibración del retriever: para medirla de verdad hace falta un lote ciego
+  nuevo, armado sin mirar la skill.
+- **Una sola corrida y un solo modelo.** No se midió la variabilidad entre repeticiones, y una corrida tuvo un error por
+  límite de uso de Groq (P006).
+- **Costo.** Suma entre una y tres llamadas al LLM por consulta.
+- **Omisiones.** El verificador comprueba que no se citen notas descartadas, pero no detecta que el agente haya
+  descartado una nota pertinente (por error o por un texto inyectado en una nota). Esa decisión la ve el médico, con su
+  motivo, en la pantalla Médico.
+- **Regla de consulta.** Si la búsqueda recupera solo notas pertinentes, el agente no consulta la historia, así que
+  puede no ver un segundo episodio escrito con otros términos.
+- **Nota con controles no bloqueantes.** El profesional puede guardar una nota que no pasó la verificación (por
+  ejemplo, si la editó). Se le avisa qué falla, pero la decisión es suya.
+
 ## 8. Alternativa: indexación por lotes (no implementada)
 Hoy el índice se arma en cada consulta. Con TF-IDF y pocas notas eso cuesta milisegundos; con embeddings, un reranker o
 historiales largos, codificar las notas pasa a ser el costo dominante y conviene sacarlo del momento de la consulta:
@@ -270,8 +380,8 @@ historiales largos, codificar las notas pasa a ser el costo dominante y conviene
 - **Almacenamiento**: una tabla `note_embeddings(nota_id, modelo, vector, indexado_en)` en la misma base (o `sqlite-vec` /
   `pgvector` si crece). En la consulta, el paso (1) sigue siendo el mismo `WHERE paciente_id = ?`, pero trae vectores ya
   calculados; solo se codifica la consulta.
-- **Frescura**: una nota creada después de las 6:00 (por ejemplo, la nota LLM de una consulta finalizada a media mañana) no
-  estaría indexada hasta el día siguiente. Para no perderla: indexar en el momento de guardar (en `finalize_consultation`)
+- **Frescura**: una nota creada después de las 6:00 (por ejemplo, la nota que guardó el profesional a media mañana) no
+  estaría indexada hasta el día siguiente. Para no perderla: indexar en el momento de guardar (en `save_consultation_note`)
   o, en la búsqueda, indexar al vuelo las notas del paciente sin vector (`indexado_en IS NULL`). El lote queda como
   reconstrucción completa y control de consistencia.
 - **Versionado**: guardar el modelo con el que se calculó cada vector; si cambia el modelo de embeddings o la configuración

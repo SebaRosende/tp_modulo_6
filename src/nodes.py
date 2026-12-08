@@ -116,6 +116,27 @@ def recuperar(s):
 
             "rag": {k: r[k] for k in ("consulta", "umbral", "k", "indexadas", "filtro", "backend")}}
 
+# 3b) Revisar la evidencia (agente) ----------------------------------------------------------------------------------
+def usar_agente(s):
+    """El agente corre siempre que se use el LLM; sin LLM el flujo sigue con la búsqueda léxica."""
+    return bool(s.get("usar_llm")) and llm.disponible()
+
+def revisar_evidencia(s):
+    """Nodo con agente (src/agente.py): el LLM decide qué notas son evidencia y si hace falta la historia completa.
+    Las notas que no elige pasan a `notas_descartadas`, así el verificador rechaza cualquier cita a ellas. Si el agente
+    falla, se mantiene lo que trajo la búsqueda léxica y queda registrado por qué."""
+    from src import agente
+    try:
+        r = agente.revisar(s["paciente_id"])
+    except Exception as e:
+        return {"rag": {**s["rag"], "agente": {"decidio": False, "error": f"{type(e).__name__}: {e}"[:300],
+                                               "traza": getattr(e, "traza", [])}}}
+    todas = {n["nota_id"]: n for n in s["notas"] + s["notas_descartadas"]}   # todas las notas del paciente
+    elegidas = [p["nota_id"] for p in r["pertinentes"] if p["nota_id"] in todas]
+    return {"notas": [todas[i] for i in elegidas],
+            "notas_descartadas": [n for i, n in todas.items() if i not in elegidas],
+            "rag": {**s["rag"], "agente": r}}
+
 # 4) Resumen ---------------------------------------------------------------------------------------------------
 def _sn(v):
     return "No sé" if v is None else ("sí" if v else "no")

@@ -6,7 +6,7 @@ Cada llamada hace tres pasos:
 2. Indexa solo esas notas (TF-IDF por defecto; opcional, embeddings con `RETRIEVER=st`).
 3. Ejecuta la consulta fija de neumonía sobre ese índice y aplica top-k y umbral de evidencia.
 
-El índice se arma en tiempo de consulta, así que una nota recién guardada (p. ej. la nota LLM de una consulta finalizada)
+El índice se arma en tiempo de consulta, así que una nota recién guardada (p. ej. la nota que guardó el profesional)
 se recupera en la consulta siguiente sin reconstruir nada. La indexación por lotes queda como alternativa (docs/informe.md).
 """
 import os

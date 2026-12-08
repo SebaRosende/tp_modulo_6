@@ -14,7 +14,11 @@ def run(paciente_id, datos, usar_llm=False, log=True, extra=None, correcciones=N
     s = estado_inicial(paciente_id, datos, usar_llm, extra, correcciones)
     s.update(nodes.validar(s))
     if s["ruta"] == "predecir":
-        for paso in (nodes.predecir, nodes.recuperar, nodes.resumir, nodes.verificar):
+        for paso in (nodes.predecir, nodes.recuperar):
+            s.update(paso(s))
+        if nodes.usar_agente(s):
+            s.update(nodes.revisar_evidencia(s))
+        for paso in (nodes.resumir, nodes.verificar):
             s.update(paso(s))
     if log:
         s["consulta_id"] = registrar(s)

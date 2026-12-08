@@ -186,37 +186,51 @@ def save_review(consulta_id, review):
         )
 
 
-def finalize_consultation(consulta_id, finalized_at, note_text, generator):
+def _consultation_with_prediction(conn, consulta_id):
+    row = conn.execute("SELECT paciente_id, ruta FROM consultations WHERE consulta_id = ?", (consulta_id,)).fetchone()
+    if row is None:
+        raise ValueError(f"No existe la consulta {consulta_id}")
+    if row["ruta"] != "predecir":
+        raise ValueError(f"La consulta {consulta_id} no tiene una predicción")
+    return row
+
+
+def save_consultation_note(consulta_id, fecha, note_text, generator):
+    """Guarda la nota que aprobó el profesional para una consulta. Una sola nota por consulta: si ya existe, falla."""
     initialize()
     if not note_text or not note_text.strip():
         raise ValueError("La nota clínica no puede estar vacía")
     if not generator:
         raise ValueError("Falta identificar el generador de la nota")
     with _connection() as conn:
-        row = conn.execute(
-            "SELECT paciente_id, ruta FROM consultations WHERE consulta_id = ?",
-            (consulta_id,),
-        ).fetchone()
-        if row is None:
-            raise ValueError(f"No existe la consulta {consulta_id}")
-        if row["ruta"] != "predecir":
-            raise ValueError(f"La consulta {consulta_id} no tiene una predicción para finalizar")
+        row = _consultation_with_prediction(conn, consulta_id)
+        if conn.execute("SELECT 1 FROM clinical_notes WHERE consulta_id = ?", (consulta_id,)).fetchone():
+            raise ValueError(f"La consulta {consulta_id} ya tiene una nota guardada")
         nota_id = f"N{1_000_000 + int(consulta_id):07d}"
         conn.execute(
-            """INSERT INTO clinical_notes
-               (nota_id, paciente_id, fecha, tipo, texto, consulta_id, generador)
-               VALUES (?, ?, ?, 'consulta', ?, ?, ?)
-               ON CONFLICT(consulta_id) DO UPDATE SET
-                   fecha = excluded.fecha, tipo = excluded.tipo, texto = excluded.texto,
-                   generador = excluded.generador""",
-            (nota_id, row["paciente_id"], finalized_at, note_text.strip(), consulta_id, generator),
+            """INSERT INTO clinical_notes (nota_id, paciente_id, fecha, tipo, texto, consulta_id, generador)
+               VALUES (?, ?, ?, 'consulta', ?, ?, ?)""",
+            (nota_id, row["paciente_id"], fecha, note_text.strip(), consulta_id, generator),
         )
-        cur = conn.execute(
-            "UPDATE consultations SET estado = 'finalizada', finalizada_en = ? WHERE consulta_id = ?",
-            (finalized_at, consulta_id),
-        )
+    return nota_id
+
+
+def close_consultation(consulta_id, finalized_at):
+    """Cierra la consulta (estado 'finalizada'). No genera ni guarda ninguna nota."""
+    initialize()
+    with _connection() as conn:
+        _consultation_with_prediction(conn, consulta_id)
+        cur = conn.execute("UPDATE consultations SET estado = 'finalizada', finalizada_en = ? WHERE consulta_id = ?",
+                           (finalized_at, consulta_id))
         if cur.rowcount != 1:
             raise ValueError(f"No se pudo finalizar la consulta {consulta_id}")
+
+
+def finalize_consultation(consulta_id, finalized_at, note_text, generator):
+    """Guarda la nota y cierra la consulta en un paso."""
+    nota_id = save_consultation_note(consulta_id, finalized_at, note_text, generator)
+    close_consultation(consulta_id, finalized_at)
+    return nota_id
 
 
 def list_consultations(paciente_id):

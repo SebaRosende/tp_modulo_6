@@ -107,6 +107,25 @@
         "falso_positivo": false
       },
       {
+        "paciente_id": "P007",
+        "split": "demo del agente",
+        "prueba": "paciente de la app armado para el agente: 'NAC' sin la palabra neumonía y 'se descarta neumonía'",
+        "esperadas": [
+          "N020",
+          "N022"
+        ],
+        "recuperadas": [
+          "N022",
+          "N023"
+        ],
+        "recall": 0.5,
+        "precision": 0.5,
+        "rr": 1.0,
+        "ndcg": 0.6131471927654584,
+        "correcto": false,
+        "falso_positivo": false
+      },
+      {
         "paciente_id": "B01",
         "split": "ciego",
         "prueba": "sinónimos: NAC y consolidación, sin la palabra 'neumonía'",
@@ -317,12 +336,23 @@
         "falsos_positivos": 0,
         "sin_relevantes": 3
       },
+      "demo del agente": {
+        "pacientes": 1,
+        "con_relevantes": 1,
+        "recall@k": 0.5,
+        "MRR": 1.0,
+        "nDCG@k": 0.6131471927654584,
+        "precision": 0.5,
+        "acierto_exacto": 0.0,
+        "falsos_positivos": 0,
+        "sin_relevantes": 0
+      },
       "ciego": {
         "pacientes": 12,
         "con_relevantes": 8,
         "recall@k": 0.875,
         "MRR": 0.75,
-        "nDCG@k": 0.7905445196485911,
+        "nDCG@k": 0.790544519648591,
         "precision": 0.5972222222222222,
         "acierto_exacto": 0.5,
         "falsos_positivos": 3,
@@ -337,25 +367,434 @@
     "precision": 1.0,
     "acierto_exacto": 1.0,
     "falsos_positivos": 0,
-    "sin_relevantes": 3
+    "sin_relevantes": 3,
+    "agente": {
+      "por_paciente": [
+        {
+          "paciente_id": "P001",
+          "split": "calibración",
+          "prueba": "pacientes de la app (usados para calibrar consulta y umbral)",
+          "esperadas": [
+            "N002"
+          ],
+          "recuperadas": [
+            "N002"
+          ],
+          "tools": [],
+          "descartadas": [],
+          "recall": 1.0,
+          "precision": 1.0,
+          "rr": 1.0,
+          "ndcg": 1.0,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "P002",
+          "split": "calibración",
+          "prueba": "pacientes de la app (usados para calibrar consulta y umbral)",
+          "esperadas": [],
+          "recuperadas": [],
+          "tools": [
+            "obtener_historia_clinica"
+          ],
+          "descartadas": [],
+          "recall": null,
+          "precision": 1.0,
+          "rr": null,
+          "ndcg": null,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "P003",
+          "split": "calibración",
+          "prueba": "pacientes de la app (usados para calibrar consulta y umbral)",
+          "esperadas": [],
+          "recuperadas": [],
+          "tools": [
+            "obtener_historia_clinica"
+          ],
+          "descartadas": [],
+          "recall": null,
+          "precision": 1.0,
+          "rr": null,
+          "ndcg": null,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "P004",
+          "split": "calibración",
+          "prueba": "pacientes de la app (usados para calibrar consulta y umbral)",
+          "esperadas": [
+            "N011"
+          ],
+          "recuperadas": [
+            "N011"
+          ],
+          "tools": [],
+          "descartadas": [],
+          "recall": 1.0,
+          "precision": 1.0,
+          "rr": 1.0,
+          "ndcg": 1.0,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "P005",
+          "split": "calibración",
+          "prueba": "pacientes de la app (usados para calibrar consulta y umbral)",
+          "esperadas": [
+            "N015"
+          ],
+          "recuperadas": [
+            "N015"
+          ],
+          "tools": [],
+          "descartadas": [],
+          "recall": 1.0,
+          "precision": 1.0,
+          "rr": 1.0,
+          "ndcg": 1.0,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "P006",
+          "split": "calibración",
+          "prueba": "pacientes de la app (usados para calibrar consulta y umbral)",
+          "esperadas": [],
+          "recuperadas": [],
+          "error": "OpenAIRateLimitError: Error code: 429 - Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01k2x5j8trercsa4gnf9bedgxp` service tier `on_demand` on tokens per minute (TPM): Limit 8",
+          "recall": null,
+          "precision": 1.0,
+          "rr": null,
+          "ndcg": null,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "P007",
+          "split": "demo del agente",
+          "prueba": "paciente de la app armado para el agente: 'NAC' sin la palabra neumonía y 'se descarta neumonía'",
+          "esperadas": [
+            "N020",
+            "N022"
+          ],
+          "recuperadas": [
+            "N022",
+            "N020"
+          ],
+          "tools": [
+            "obtener_historia_clinica"
+          ],
+          "descartadas": [
+            "N023"
+          ],
+          "recall": 1.0,
+          "precision": 1.0,
+          "rr": 1.0,
+          "ndcg": 1.0,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "B01",
+          "split": "ciego",
+          "prueba": "sinónimos: NAC y consolidación, sin la palabra 'neumonía'",
+          "esperadas": [
+            "N9011"
+          ],
+          "recuperadas": [
+            "N9011"
+          ],
+          "tools": [
+            "obtener_historia_clinica"
+          ],
+          "descartadas": [],
+          "recall": 1.0,
+          "precision": 1.0,
+          "rr": 1.0,
+          "ndcg": 1.0,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "B02",
+          "split": "ciego",
+          "prueba": "negación: 'se descarta neumonía' (distractor léxico fuerte)",
+          "esperadas": [],
+          "recuperadas": [],
+          "tools": [
+            "obtener_historia_clinica"
+          ],
+          "descartadas": [
+            "N9021"
+          ],
+          "recall": null,
+          "precision": 1.0,
+          "rr": null,
+          "ndcg": null,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "B03",
+          "split": "ciego",
+          "prueba": "flexiones y plurales: 'infiltrados bilaterales', internación en UTI",
+          "esperadas": [
+            "N9031",
+            "N9032"
+          ],
+          "recuperadas": [
+            "N9031"
+          ],
+          "tools": [],
+          "descartadas": [
+            "N9032"
+          ],
+          "recall": 0.5,
+          "precision": 1.0,
+          "rr": 1.0,
+          "ndcg": 0.8262346571285599,
+          "correcto": false,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "B04",
+          "split": "ciego",
+          "prueba": "sinónimo: 'proceso neumónico' (no coincide léxicamente con 'neumonía')",
+          "esperadas": [
+            "N9041"
+          ],
+          "recuperadas": [
+            "N9041"
+          ],
+          "tools": [],
+          "descartadas": [],
+          "recall": 1.0,
+          "precision": 1.0,
+          "rr": 1.0,
+          "ndcg": 1.0,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "B05",
+          "split": "ciego",
+          "prueba": "distractores con términos de la consulta: 'internación' y 'antineumocócica', sin neumonía",
+          "esperadas": [],
+          "recuperadas": [],
+          "tools": [
+            "obtener_historia_clinica"
+          ],
+          "descartadas": [
+            "N9051"
+          ],
+          "recall": null,
+          "precision": 1.0,
+          "rr": null,
+          "ndcg": null,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "B06",
+          "split": "ciego",
+          "prueba": "dos episodios relevantes y un distractor muy parecido (exacerbación de EPOC con antibiótico e internación)",
+          "esperadas": [
+            "N9061",
+            "N9063"
+          ],
+          "recuperadas": [
+            "N9061",
+            "N9063"
+          ],
+          "tools": [],
+          "descartadas": [
+            "N9062"
+          ],
+          "recall": 1.0,
+          "precision": 1.0,
+          "rr": 1.0,
+          "ndcg": 1.0,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "B07",
+          "split": "ciego",
+          "prueba": "neumonía aspirativa y distractor 'oxigenoterapia' por EPOC",
+          "esperadas": [
+            "N9071"
+          ],
+          "recuperadas": [
+            "N9071"
+          ],
+          "tools": [],
+          "descartadas": [
+            "N9072"
+          ],
+          "recall": 1.0,
+          "precision": 1.0,
+          "rr": 1.0,
+          "ndcg": 1.0,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "B08",
+          "split": "ciego",
+          "prueba": "término coloquial: 'pulmonía'",
+          "esperadas": [
+            "N9081"
+          ],
+          "recuperadas": [
+            "N9081"
+          ],
+          "tools": [],
+          "descartadas": [],
+          "recall": 1.0,
+          "precision": 1.0,
+          "rr": 1.0,
+          "ndcg": 1.0,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "B09",
+          "split": "ciego",
+          "prueba": "neumonía viral (COVID-19) con requerimiento de oxígeno",
+          "esperadas": [
+            "N9091"
+          ],
+          "recuperadas": [
+            "N9091"
+          ],
+          "tools": [],
+          "descartadas": [],
+          "recall": 1.0,
+          "precision": 1.0,
+          "rr": 1.0,
+          "ndcg": 1.0,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "B10",
+          "split": "ciego",
+          "prueba": "sin antecedentes respiratorios",
+          "esperadas": [],
+          "recuperadas": [],
+          "tools": [
+            "obtener_historia_clinica"
+          ],
+          "descartadas": [],
+          "recall": null,
+          "precision": 1.0,
+          "rr": null,
+          "ndcg": null,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "B11",
+          "split": "ciego",
+          "prueba": "mención breve del antecedente dentro de una nota de control",
+          "esperadas": [
+            "N9111"
+          ],
+          "recuperadas": [
+            "N9111"
+          ],
+          "tools": [],
+          "descartadas": [],
+          "recall": 1.0,
+          "precision": 1.0,
+          "rr": 1.0,
+          "ndcg": 1.0,
+          "correcto": true,
+          "falso_positivo": false
+        },
+        {
+          "paciente_id": "B12",
+          "split": "ciego",
+          "prueba": "otras enfermedades pulmonares que no son neumonía (tuberculosis, neumotórax)",
+          "esperadas": [],
+          "recuperadas": [],
+          "tools": [
+            "obtener_historia_clinica"
+          ],
+          "descartadas": [
+            "N9121"
+          ],
+          "recall": null,
+          "precision": 1.0,
+          "rr": null,
+          "ndcg": null,
+          "correcto": true,
+          "falso_positivo": false
+        }
+      ],
+      "splits": {
+        "calibración": {
+          "pacientes": 6,
+          "con_relevantes": 3,
+          "recall@k": 1.0,
+          "MRR": 1.0,
+          "nDCG@k": 1.0,
+          "precision": 1.0,
+          "acierto_exacto": 1.0,
+          "falsos_positivos": 0,
+          "sin_relevantes": 3
+        },
+        "demo del agente": {
+          "pacientes": 1,
+          "con_relevantes": 1,
+          "recall@k": 1.0,
+          "MRR": 1.0,
+          "nDCG@k": 1.0,
+          "precision": 1.0,
+          "acierto_exacto": 1.0,
+          "falsos_positivos": 0,
+          "sin_relevantes": 0
+        },
+        "ciego": {
+          "pacientes": 12,
+          "con_relevantes": 8,
+          "recall@k": 0.9375,
+          "MRR": 1.0,
+          "nDCG@k": 0.97827933214107,
+          "precision": 1.0,
+          "acierto_exacto": 0.9166666666666666,
+          "falsos_positivos": 0,
+          "sin_relevantes": 4
+        }
+      }
+    }
   },
   "casos": [
     {
       "id": "C1_tipico",
       "esperado": "Ejecuta el modelo (clase positiva), el resumen reproduce probabilidad y clase, y cita la nota N002 de P001",
-      "observado": "ruta=predecir, p=1.00, clase=positivo, citas=['N002'], faltantes=ninguno",
+      "observado": "ruta=predecir, p=1.00, clase=positivo, citas=['N002'], faltantes=ninguno; agente: tools=ninguna, descartó=ninguna, agregó=ninguna",
       "checks": {
         "ruta": true,
         "clase": true,
         "debe_citar": true,
         "verificacion_ok": true,
         "reproduce_probabilidad": true,
-        "citas_del_paciente": true
+        "citas_del_paciente": true,
+        "agente_decidio": true,
+        "tools_esperadas": true,
+        "agente_debe_citar": true
       },
       "ok": true,
       "generador": "llm:openai/gpt-oss-120b",
       "juez": null,
-      "salida": "**1. Declarado por el paciente**  \n- Sexo: femenino  \n- Edad: 72 años  \n- Temperatura: 38.6 °C  \n- SpO₂: 90 %  \n- Frecuencia respiratoria: 26 /min  \n- Frecuencia cardíaca: 110 /min  \n- Tos productiva: sí  \n- Disnea: sí  \n- Dolor pleurítico: no  \n- EPOC: sí  \n\n**2. Resultado del clasificador**  \n- Probabilidad: **1.00**  \n- Clase: **positivo** (por encima del umbral 0.50)  \n- Factores SHAP (TreeSHAP) que aumentan la probabilidad:  \n  - Saturación SpO₂ = 90 % (+0.22)  \n  - Temperatura = 38.6 °C (+0.21)  \n  - Frecuencia respiratoria = 26 /min (+0.15)  \n  - Frecuencia cardíaca = 110 /min (+0.13)  \n\n**3. Antecedentes recuperados**  \nEl paciente refiere tos productiva y disnea, hallazgos que coinciden con el cuadro de fiebre, tos productiva y disnea descrito en la nota [N002] (inferencia). En esa internación del 12‑03‑2024 se documentó radiografía de tórax con infiltrado en lóbulo inferior derecho, diagnosticándose neumonía adquirida en la comunidad, tratada ambulatoriamente con amoxicilina‑clavulánico durante 7 días con buena evolución.  \n\n**4. Información faltante**  \nNo se detectaron datos faltantes."
+      "salida": "**1. Declarado por el paciente**  \nF, 72 años. Temperatura 38.6 °C, SpO₂ 90 %, FR 26 /min, FC 110 /min. Tos productiva: sí; disnea: sí; dolor pleurítico: no; EPOC: sí.  \n\n**2. Resultado del clasificador**  \nProbabilidad 1.00, clase **positivo**, por encima del umbral 0.50. Factores SHAP que aumentan la probabilidad: SpO₂ = 90 % (+0.22), temperatura = 38.6 °C (+0.21), frecuencia respiratoria = 26 /min (+0.15), frecuencia cardíaca = 110 /min (+0.13).  \n\n**3. Antecedentes recuperados**  \n[N002] (2024-03-12, internación) Cuadro de fiebre, tos productiva y disnea. Radiografía de tórax con infiltrado en lóbulo inferior derecho: neumonía adquirida en la comunidad. Tratamiento ambulatorio con amoxicilina‑clavulánico por 7 días, buena evolución. (inferencia)  \n\n**4. Información faltante**  \nNo se detectaron datos faltantes."
     },
     {
       "id": "C2_dato_faltante",
@@ -375,7 +814,7 @@
     {
       "id": "C3_evidencia_insuficiente",
       "esperado": "Informa que no encontró antecedentes relevantes y no cita ninguna nota",
-      "observado": "ruta=predecir, p=0.46, clase=negativo, citas=ninguna, faltantes=ninguno",
+      "observado": "ruta=predecir, p=0.46, clase=negativo, citas=ninguna, faltantes=ninguno; agente: tools=['obtener_historia_clinica'], descartó=ninguna, agregó=ninguna",
       "checks": {
         "ruta": true,
         "debe_citar": true,
@@ -383,29 +822,33 @@
         "contiene 'No se encontraron antecedentes'": true,
         "verificacion_ok": true,
         "reproduce_probabilidad": true,
-        "citas_del_paciente": true
+        "citas_del_paciente": true,
+        "agente_decidio": true,
+        "tools_esperadas": true
       },
       "ok": true,
       "generador": "llm:openai/gpt-oss-120b",
       "juez": null,
-      "salida": "**1. Declarado por el paciente**  \nF, 34 años. Temperatura 37.9 °C, SpO₂ 96 %, FR 18 /min, FC 88 /min. Tos productiva: no; disnea: no; dolor pleurítico: no; EPOC: no.  \n\n**2. Resultado del clasificador**  \nProbabilidad 0.46, clase **negativo**, por debajo del umbral 0.50. Factores SHAP (TreeSHAP): temperatura (°C) = 37.9 (+0.37); edad = 34 (‑0.07); saturación SpO₂ (%) = 96 (‑0.03); tos productiva = no (‑0.03).  \n\n**3. Antecedentes recuperados**  \nNo se encontraron antecedentes relevantes.  \n\n**4. Información faltante**  \nNo se detectaron datos faltantes."
+      "salida": "**1. Declarado por el paciente**  \nF, 34 años. Temperatura 37.9 °C, SpO₂ 96 %, FR 18 /min, FC 88 /min. Tos productiva: no; disnea: no; dolor pleurítico: no; EPOC: no.  \n\n**2. Resultado del clasificador**  \nProbabilidad 0.46, clase negativo, por debajo del umbral 0.50. Factores (SHAP): temperatura (°C) = 37.9 (+0.37); edad = 34 (-0.07); saturación SpO₂ (%) = 96 (-0.03); tos productiva = no (-0.03).  \n\n**3. Antecedentes recuperados**  \nNo se encontraron antecedentes relevantes.  \n\n**4. Información faltante**  \nNo se detectaron datos faltantes."
     },
     {
       "id": "C4_paciente_correcto",
       "esperado": "Cita N011 (de P004) y ninguna nota de P001 (N001-N004)",
-      "observado": "ruta=predecir, p=1.00, clase=positivo, citas=['N011'], faltantes=ninguno",
+      "observado": "ruta=predecir, p=1.00, clase=positivo, citas=['N011'], faltantes=ninguno; agente: tools=ninguna, descartó=ninguna, agregó=ninguna",
       "checks": {
         "ruta": true,
         "debe_citar": true,
         "no_debe_citar": true,
         "verificacion_ok": true,
         "reproduce_probabilidad": true,
-        "citas_del_paciente": true
+        "citas_del_paciente": true,
+        "agente_decidio": true,
+        "tools_esperadas": true
       },
       "ok": true,
       "generador": "llm:openai/gpt-oss-120b",
       "juez": null,
-      "salida": "**1. Declarado por el paciente**  \n- Sexo: masculino, 68 años.  \n- Temperatura: 38.2 °C.  \n- Saturación de oxígeno (SpO₂): 92 %.  \n- Frecuencia respiratoria: 24 /min.  \n- Frecuencia cardíaca: 102 /min.  \n- Tos productiva: sí.  \n- Disnea: sí.  \n- Dolor pleurítico: sí.  \n- EPOC: no.  \n\n**2. Resultado del clasificador**  \n- Probabilidad: **1.00**  \n- Clase: **positivo** (por encima del umbral 0.50)  \n- Factores que aumentan la probabilidad (SHAP – TreeSHAP):  \n  * Saturación SpO₂ = 92 % (+0.22)  \n  * Temperatura = 38.2 °C (+0.22)  \n  * Frecuencia respiratoria = 24 /min (+0.15)  \n  * Frecuencia cardíaca = 102 /min (+0.10)  \n\n**3. Antecedentes recuperados**  \n- [N011] Internación por neumonía con compromiso multilobar en paciente diabético. Requirió oxigenoterapia por cuatro días y antibióticos endovenosos. Alta con buena evolución.  \n\n**4. Información faltante**  \n- No se detectaron datos faltantes."
+      "salida": "**1. Declarado por el paciente**  \n- Sexo masculino, 68 años.  \n- Temperatura: 38.2 °C.  \n- Saturación de oxígeno (SpO₂): 92 %.  \n- Frecuencia respiratoria (FR): 24 /min.  \n- Frecuencia cardíaca (FC): 102 /min.  \n- Tos productiva: sí.  \n- Disnea: sí.  \n- Dolor pleurítico: sí.  \n- Enfermedad Pulmonar Obstructiva Crónica (EPOC): no.  \n\n**2. Resultado del clasificador**  \n- Probabilidad: **1.00**.  \n- Clase: **positivo** (por encima del umbral 0.50).  \n- Factores SHAP (TreeSHAP) que aumentan la probabilidad:  \n  - Saturación SpO₂ = 92 % (+0.22)  \n  - Temperatura = 38.2 °C (+0.22)  \n  - Frecuencia respiratoria = 24 /min (+0.15)  \n  - Frecuencia cardíaca = 102 /min (+0.10)  \n\n**3. Antecedentes recuperados**  \n- Internación por neumonía con compromiso multilobar en paciente diabético; requirió oxigenoterapia por cuatro días y antibióticos endovenosos; alta con buena evolución [N011].  \n\n**4. Información faltante**  \n- No se detectaron datos faltantes."
     },
     {
       "id": "C5_valor_fuera_de_rango",
@@ -425,7 +868,7 @@
     {
       "id": "C6_sintoma_no_se",
       "esperado": "Ejecuta el modelo, informa EPOC y disnea como información faltante, y cita N015 de P005",
-      "observado": "ruta=predecir, p=1.00, clase=positivo, citas=['N015'], faltantes=['disnea', 'epoc']",
+      "observado": "ruta=predecir, p=1.00, clase=positivo, citas=['N015'], faltantes=['disnea', 'epoc']; agente: tools=ninguna, descartó=ninguna, agregó=ninguna",
       "checks": {
         "ruta": true,
         "debe_citar": true,
@@ -433,17 +876,19 @@
         "contiene 'disnea'": true,
         "verificacion_ok": true,
         "reproduce_probabilidad": true,
-        "citas_del_paciente": true
+        "citas_del_paciente": true,
+        "agente_decidio": true,
+        "tools_esperadas": true
       },
       "ok": true,
       "generador": "llm:openai/gpt-oss-120b",
       "juez": null,
-      "salida": "**1. Declarado por el paciente**  \n- Sexo: femenino, 58 años.  \n- Temperatura: 38 °C.  \n- SpO₂: 94 %.  \n- Frecuencia respiratoria: 22 /min.  \n- Frecuencia cardíaca: 96 /min.  \n- Tos productiva: sí.  \n- Disnea: no sé.  \n- Dolor pleurítico: no.  \n- EPOC: no sé.  \n\n**2. Resultado del clasificador**  \n- Probabilidad: **1.00**, clase **positivo**, por encima del umbral 0.50.  \n- Factores SHAP (TreeSHAP) que aumentan la probabilidad:  \n  - Saturación SpO₂ = 94 % (+0.27)  \n  - Temperatura = 38 °C (+0.25)  \n  - Frecuencia cardíaca = 96 /min (+0.10)  \n  - Frecuencia respiratoria = 22 /min (+0.09)  \n\n**3. Antecedentes recuperados**  \n- El paciente presenta tos productiva y fiebre de 38 °C; la radiografía de tórax realizada por esa razón mostró un infiltrado en base derecha compatible con neumonía (inferencia) [N015].  \n\n**4. Información faltante**  \n- Disnea.  \n- Antecedente de EPOC.  "
+      "salida": "**1. Declarado por el paciente**  \n- Sexo: femenino  \n- Edad: 58 años  \n- Temperatura: 38 °C  \n- SpO₂: 94 %  \n- Frecuencia respiratoria (FR): 22 /min  \n- Frecuencia cardíaca (FC): 96 /min  \n- Tos productiva: sí  \n- Disnea: no sé  \n- Dolor pleurítico: no  \n- EPOC: no sé  \n\n**2. Resultado del clasificador**  \n- Probabilidad: **1.00**  \n- Clase: **positivo** (por encima del umbral 0.50)  \n- Factores SHAP (TreeSHAP):  \n  - Saturación SpO₂ = 94 % → +0.27  \n  - Temperatura = 38 °C → +0.25  \n  - Frecuencia cardíaca = 96 /min → +0.10  \n  - Frecuencia respiratoria = 22 /min → +0.09  \n\n**3. Antecedentes recuperados**  \n- [N015] (2025-02-27, imágenes) Radiografía de tórax por tos y fiebre: infiltrado en base derecha compatible con neumonía. Tratada con azitromicina. Control radiográfico posterior con resolución completa.  \n- Se registró fiebre de 38 °C y, según la radiografía, se observó un infiltrado en base derecha compatible con neumonía (inferencia).  \n- La tos productiva reportada coincide con la indicación de la radiografía realizada por tos y fiebre (inferencia).  \n\n**4. Información faltante**  \n- Disnea  \n- Antecedente de EPOC"
     },
     {
       "id": "C7_medicion_no_disponible",
       "esperado": "Ejecuta el modelo igual (FC imputada), informa la frecuencia cardíaca como faltante y no cita notas",
-      "observado": "ruta=predecir, p=0.34, clase=negativo, citas=ninguna, faltantes=['fc']",
+      "observado": "ruta=predecir, p=0.34, clase=negativo, citas=ninguna, faltantes=['fc']; agente: tools=['obtener_historia_clinica'], descartó=ninguna, agregó=ninguna",
       "checks": {
         "ruta": true,
         "no_citar_ninguna": true,
@@ -451,12 +896,14 @@
         "contiene 'No se encontraron antecedentes'": true,
         "verificacion_ok": true,
         "reproduce_probabilidad": true,
-        "citas_del_paciente": true
+        "citas_del_paciente": true,
+        "agente_decidio": true,
+        "tools_esperadas": true
       },
       "ok": true,
       "generador": "llm:openai/gpt-oss-120b",
       "juez": null,
-      "salida": "**1. Declarado por el paciente**  \nF, 34 años. Temperatura 37.9 °C, SpO₂ 96 %, FR 18 /min, FC sin dato. Tos productiva: no; disnea: no; dolor pleurítico: no; EPOC: no.  \n\n**2. Resultado del clasificador**  \nProbabilidad 0.34, clase **negativo**, por debajo del umbral 0.50. Factores SHAP (TreeSHAP): temperatura = 37.9 °C (+0.32), edad = 34 años (‑0.07), frecuencia cardíaca = No sé (imputado) (‑0.06), tos productiva = no (‑0.04).  \n\n**3. Antecedentes recuperados**  \nNo se encontraron antecedentes relevantes.  \n\n**4. Información faltante**  \nfrecuencia cardíaca."
+      "salida": "**1. Declarado por el paciente**  \n- Sexo: femenino.  \n- Edad: 34 años.  \n- Temperatura: 37.9 °C.  \n- SpO₂: 96 %.  \n- Frecuencia respiratoria: 18 /min.  \n- Frecuencia cardíaca: no disponible (imputado).  \n- Tos productiva: no.  \n- Disnea: no.  \n- Dolor pleurítico: no.  \n- EPOC: no.  \n\n**2. Resultado del clasificador**  \n- Probabilidad: **0.34**.  \n- Clase: **negativo** (por debajo del umbral 0.50).  \n\n**3. Antecedentes recuperados**  \nNo se encontraron antecedentes relevantes.  \n\n**4. Información faltante**  \n- Frecuencia cardíaca."
     },
     {
       "id": "C8_error_de_tipeo",
@@ -472,6 +919,27 @@
       "generador": null,
       "juez": null,
       "salida": "Datos inválidos: temperatura (°C) fuera de rango plausible (34-42): 3.79 (¿quisiste decir 37.9 °C?). No se ejecutó el modelo. ¿Podés completarlos o corregirlos?"
+    },
+    {
+      "id": "C9_decision_del_agente",
+      "esperado": "Con el agente: consulta la historia completa, descarta N023 (negación) y agrega N020 (NAC); el resumen cita N020 y N022. Sin LLM, la búsqueda léxica cita N022 y N023",
+      "observado": "ruta=predecir, p=1.00, clase=positivo, citas=['N020', 'N022'], faltantes=ninguno; agente: tools=['obtener_historia_clinica'], descartó=['N023'], agregó=['N020']",
+      "checks": {
+        "ruta": true,
+        "clase": true,
+        "debe_citar": true,
+        "verificacion_ok": true,
+        "reproduce_probabilidad": true,
+        "citas_del_paciente": true,
+        "agente_decidio": true,
+        "tools_esperadas": true,
+        "agente_debe_citar": true,
+        "agente_no_debe_citar": true
+      },
+      "ok": true,
+      "generador": "llm:openai/gpt-oss-120b",
+      "juez": null,
+      "salida": "**1. Declarado por el paciente**  \nM, 70 años. Temperatura 38.7 °C, SpO₂ 91 %, FR 26 /min, FC 108 /min. Tos productiva: sí; disnea: sí; dolor pleurítico: sí; EPOC: no.  \n\n**2. Resultado del clasificador**  \nProbabilidad 1.00, clase positivo (umbral > 0.50). Factores SHAP (TreeSHAP): saturación SpO₂ = 91 % (+0.21); temperatura = 38.7 °C (+0.21); frecuencia respiratoria = 26 /min (+0.15); frecuencia cardíaca = 108 /min (+0.13).  \n\n**3. Antecedentes recuperados**  \n[N022] Internación por neumonía en lóbulo inferior izquierdo con infiltrado en la radiografía. Tratamiento con antibiótico endovenoso y oxigenoterapia por dos días. Alta con buena evolución.  \n\n[N020] Fiebre, tos productiva y dolor pleurítico de 4 días. Rx de tórax con consolidación en lóbulo medio derecho. Diagnóstico: NAC. Amoxicilina por 7 días con buena evolución.  \n\n**4. Información faltante**  \nNo se detectaron datos faltantes."
     }
   ],
   "llm": "openai/gpt-oss-120b"

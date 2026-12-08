@@ -78,8 +78,19 @@ def test_caso_con_antecedentes():
     for v in ("B", "C"):
         ir(at, "Médico", v)
     assert "Verificación automática" in _md(at)
-    _btn(at, "Marcar como revisado").click().run(); _ok(at)
-    assert any("Revisado por el profesional" in s.value for s in at.success)
+    ir(at, "Médico", "A")
+    # Ya no están Marcar como revisado ni Editar; la sugerencia de documentar aparece (estimación positiva).
+    assert not any(b.label in ("Marcar como revisado", "Editar") for b in at.button)
+    assert any("Se sugiere documentar" in i.value and "estimación positiva" in i.value for i in at.info)
+    assert _btn(at, "Generar nota nueva").disabled                                     # sin LLM_API_KEY
+    # Predicción incorrecta, desde el panel Clasificador: queda registrada y se puede deshacer.
+    _btn(at, "Predicción incorrecta").click().run(); _ok(at)
+    next(x for x in at.text_input if x.label.startswith("¿Qué está mal?")).set_value("Rx sin infiltrado").run(); _ok(at)
+    _btn(at, "Registrar").click().run(); _ok(at)
+    assert any("Predicción marcada como incorrecta" in w.value and "Rx sin infiltrado" in w.value for w in at.warning)
+    assert "marcaste la predicción como incorrecta" in next(i.value for i in at.info if "Se sugiere" in i.value)
+    _btn(at, "Deshacer").click().run(); _ok(at)
+    assert _btn(at, "Predicción incorrecta")
     for v in "ABCD":
         ir(at, "Explicabilidad", v)
     ir(at, "Explicabilidad", "A")
@@ -119,33 +130,54 @@ def test_volver_a_predecir():
     at.text_input(key=campo()).set_value("91").run(); _ok(at)
     _btn(at, "Confirmar datos y ejecutar predicción").click().run(); _ok(at)
     p1 = at.session_state["resultados"]["P002"]["probabilidad"]
-    _btn(at, "Marcar como revisado").click().run(); _ok(at)
     _btn(at, "← Volver a revisar datos").click().run(); _ok(at)
     assert at.text_input(key=campo()).value == "91"
     at.text_input(key=campo()).set_value("97").run(); _ok(at)
     _btn(at, "Confirmar datos y ejecutar predicción").click().run(); _ok(at)
     s = at.session_state["resultados"]["P002"]
     assert s["datos"]["spo2"] == 97 and s["probabilidad"] != p1 and "P002" not in at.session_state["revision"]
-    # Cierre: finalizar la consulta limpia a P002 y deja el formulario vacío del siguiente paciente
-    _btn(at, "Marcar como revisado").click().run(); _ok(at)
-    with patch.object(llm, "disponible", return_value=True), patch.object(
-        llm, "generar_nota_consulta", return_value=("Nota de prueba generada por LLM", "llm:test-model")
-    ):
+    # Nota nueva: el LLM redacta un borrador, el profesional lo edita y lo guarda en el historial (una sola vez).
+    cuerpo = "### Motivo y datos declarados\nTos y fiebre desde ayer.\n\n### Revisión del profesional\nSin observaciones."
+    with patch.object(llm, "disponible", return_value=True), patch.object(llm, "invocar", return_value=cuerpo), \
+         patch.object(llm, "modelo_nombre", return_value="test-model"):
         at.run(); _ok(at)
+        _btn(at, "Generar nota nueva").click().run(); _ok(at)
+        assert any("La nota no cumple" in w.value for w in at.warning)                 # faltan secciones: se avisa
+        assert any("Hay un borrador sin guardar" in c.value for c in at.caption)
+        area = next(x for x in at.text_area if x.label.startswith("Cuerpo de la nota"))
+        area.set_value(cuerpo + "\nEditado por el profesional.").run(); _ok(at)
+        _btn(at, "Guardar en el historial").click().run(); _ok(at)
+        nota_id = at.session_state["notas_guardadas"]["P002"]
+        assert _btn(at, f"Nota guardada ({nota_id})").disabled
+        # Cierre: finalizar la consulta limpia a P002 y deja el formulario vacío del siguiente paciente.
         _btn(at, "Finalizar consulta").click().run(); _ok(at)
     assert at.sidebar.radio(key="pantalla").value == "Paciente"
     assert at.sidebar.selectbox(key="paciente").value.startswith("P003")
     assert "P002" not in at.session_state["fichas"] and "P002" not in at.session_state["resultados"]
-    assert any("Consulta de P002 finalizada" in x.value for x in at.success)
+    assert any(f"Consulta de P002 finalizada con la nota {nota_id}" in x.value for x in at.success)
     assert next(x for x in at.text_input if x.label.startswith("Temperatura")).value == ""
     saved_notes = database.list_notes("P002")
     generated = saved_notes[saved_notes["consulta_id"] == s["consulta_id"]].iloc[0]
-    assert generated["texto"] == "Nota de prueba generada por LLM"
-    assert generated["generador"] == "llm:test-model"
+    assert generated["nota_id"] == nota_id and generated["texto"].startswith("## Nota de preconsulta")
+    assert generated["texto"].endswith("Editado por el profesional.")
+    assert generated["generador"] == "llm:test-model · skill nota-clinica-consulta v1 · editada por el profesional"
+    assert database.list_consultations("P002")[0]["estado"] == "finalizada"
     pac(at, "P002")
     at.sidebar.radio(key="pantalla").set_value("Historial").run(); _ok(at)
-    assert "Nota de prueba generada por LLM" in _md(at)
-    assert "llm:test-model" in _md(at)
+    assert "Editado por el profesional." in _md(at) and "editada por el profesional" in _md(at)
+
+def test_finalizar_sin_nota():
+    """Finalizar no genera ni guarda nota: la consulta queda cerrada y el historial no cambia."""
+    at = _app()
+    pac(at, "P004")
+    _btn(at.sidebar, "Cargar ejemplo").click().run(); _ok(at)
+    _btn(at, "Confirmar datos y ejecutar predicción").click().run(); _ok(at)
+    cid = at.session_state["resultados"]["P004"]["consulta_id"]
+    notas_antes = len(database.list_notes("P004"))
+    _btn(at, "Finalizar consulta").click().run(); _ok(at)
+    assert any("Consulta de P004 finalizada sin nota" in x.value for x in at.success)
+    assert len(database.list_notes("P004")) == notas_antes
+    assert next(c for c in database.list_consultations("P004") if c["consulta_id"] == cid)["estado"] == "finalizada"
 
 def test_chat():
     """Chat (P006): valida, repregunta y arma la ficha."""
@@ -162,6 +194,6 @@ def test_chat():
     assert "frecuencia cardíaca" in md and "alergias a medicamentos" in md
 
 if __name__ == "__main__":
-    for f in (test_motivo_tiene_limite_de_caracteres, test_historial_muestra_todas_las_notas_y_marca_las_recuperadas, test_historial_resumen_llm_se_muestra_y_no_se_guarda, test_caso_con_antecedentes, test_caso_sin_antecedentes_con_correccion, test_dato_obligatorio_faltante, test_volver_a_predecir, test_chat):
+    for f in (test_motivo_tiene_limite_de_caracteres, test_historial_muestra_todas_las_notas_y_marca_las_recuperadas, test_historial_resumen_llm_se_muestra_y_no_se_guarda, test_caso_con_antecedentes, test_caso_sin_antecedentes_con_correccion, test_dato_obligatorio_faltante, test_volver_a_predecir, test_finalizar_sin_nota, test_chat):
         f(); print("OK", f.__name__)
     print("tests de interfaz OK")

@@ -1,6 +1,7 @@
 """Fichas de ejemplo para la interfaz (botón "Cargar ejemplo preparado"). Reutiliza los datos de eval/cases.json y
 agrega lo declarado que no entra al modelo (motivo, medicación, alergias). P001 es un caso con antecedentes;
-P003, uno sin antecedentes con un error de tipeo (3,79 °C) y el pulso sin medir."""
+P003, uno sin antecedentes con un error de tipeo (3,79 °C) y el pulso sin medir; P007 muestra las decisiones del
+agente de revisión de evidencia (descarta una negación y agrega una neumonía escrita como "NAC")."""
 import json
 from src.config import ROOT
 
@@ -14,6 +15,8 @@ EXTRA = {
              "alergias": "Penicilina"},
     "P005": {"motivo": "Tos con flema y fiebre de 4 días", "fiebre": True, "medicacion": "Enalapril", "alergias": "Ninguna"},
     "P006": {"motivo": "Me siento muy caliente", "fiebre": True, "medicacion": "Antihistamínico", "alergias": "Ninguna"},
+    "P007": {"motivo": "Fiebre, tos con flema y dolor en el costado al respirar", "fiebre": True,
+             "medicacion": "Metformina", "alergias": "Ninguna"},
 }
 # Sobrescrituras para el caso de P003 (valor mal tipeado y pulso sin medir)
 FORM_OVERRIDE = {"P003": {"temperatura": "3,79", "fc": ""}}

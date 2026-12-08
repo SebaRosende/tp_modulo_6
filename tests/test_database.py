@@ -12,7 +12,7 @@ def test_seeded_registry_and_consultation_lifecycle():
         with patch.object(database, "DB_PATH", db_path):
             patients = database.list_patients()
             notes = database.list_notes("P001")
-            assert len(patients) == 6
+            assert len(patients) == 7
             assert patients.loc[patients["paciente_id"] == "P001", "nombre"].item() == "Marta Quiroga"
             assert set(notes["nota_id"]) == {"N001", "N002", "N003", "N004"}
 
@@ -59,6 +59,21 @@ def test_seeded_registry_and_consultation_lifecycle():
             assert generated["tipo"] == "consulta"
             assert generated["texto"] == "Nota clínica redactada y verificada por LLM"
             assert generated["generador"] == "llm:test-model"
+
+            # Una sola nota por consulta.
+            try:
+                database.save_consultation_note(consultation_id, "2026-12-03T17:06:00", "Otra", "llm:test-model")
+            except ValueError as exc:
+                assert "ya tiene una nota" in str(exc)
+            else:
+                raise AssertionError("Una consulta admite una sola nota")
+
+            # Cerrar una consulta no genera ni guarda nota.
+            otra = database.save_consultation({**database.list_consultations("P001")[0], "ruta": "predecir",
+                                               "paciente_id": "P001", "rag": {}, "notas": [], "notas_descartadas": []})
+            database.close_consultation(otra, "2026-12-03T18:00:00")
+            assert database.list_consultations("P001")[0]["estado"] == "finalizada"
+            assert len(database.list_notes("P001")) == 5
 
 
 if __name__ == "__main__":

@@ -21,9 +21,10 @@ def test_metricas_de_recuperacion():
     agregado = benchmark.agregar([m, vacio])
     assert agregado["falsos_positivos"] == 1 and agregado["con_relevantes"] == 1
 
-    # El gold tiene dos splits y el ciego se carga en una base temporal sin tocar la de la app.
+    # El gold tiene tres splits (P007 va aparte) y el ciego se carga en una base temporal sin tocar la de la app.
     gold = benchmark.gold()
-    assert {g["split"] for g in gold} == {"calibración", "ciego"}
+    assert {g["split"] for g in gold} == {"calibración", "demo del agente", "ciego"}
+    assert next(g for g in gold if g["paciente_id"] == "P007")["relevancia"] == {"N020": 2, "N022": 2}
     with TemporaryDirectory() as d, patch.object(benchmark.database, "DB_PATH", Path(d) / "b.sqlite3"):
         benchmark.cargar_ciego()
         assert len(benchmark.database.list_notes("B06")) == 3
