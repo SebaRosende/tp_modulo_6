@@ -8,6 +8,23 @@ from langchain_core.messages import AIMessage, ToolMessage
 
 from src import agente, database, graph, llm, nodes, pipeline, skills
 
+_BASE = {}
+
+
+def setup_module(module=None):
+    """Base SQLite temporal para todo el módulo (pytest la llama sola; con `python -m` la llama el bloque final)."""
+    _BASE["dir"] = TemporaryDirectory(ignore_cleanup_errors=True)
+    _BASE["patch"] = patch.object(database, "DB_PATH", Path(_BASE["dir"].name) / "test.sqlite3")
+    _BASE["patch"].start()
+    nodes.reset_retriever()
+
+
+def teardown_module(module=None):
+    nodes.reset_retriever()
+    _BASE.pop("patch").stop()
+    _BASE.pop("dir").cleanup()
+
+
 DATOS_P007 = {"edad": 70, "sexo": "M", "temperatura": 38.7, "spo2": 91, "fr": 26, "fc": 108,
               "tos_productiva": True, "disnea": True, "dolor_pleuritico": True, "epoc": False}
 
@@ -153,7 +170,8 @@ def test_nodo_en_el_flujo_y_alternativa():
 
 
 if __name__ == "__main__":
-    with TemporaryDirectory() as d, patch.object(database, "DB_PATH", Path(d) / "test.sqlite3"):
+    setup_module()
+    try:
         test_skill_define_tools_y_tope()
         test_acepta_sin_consultar_la_historia()
         test_descarta_consulta_la_historia_y_agrega()
@@ -161,5 +179,6 @@ if __name__ == "__main__":
         test_descarte_sin_motivo_no_se_aplica()
         test_tope_de_pasos_y_tools_inexistentes()
         test_nodo_en_el_flujo_y_alternativa()
-        nodes.reset_retriever()
+    finally:
+        teardown_module()
     print("tests del agente OK")

@@ -24,6 +24,29 @@ demostración académica con datos sintéticos; no diagnostica ni recomienda tra
 - Limitación: las métricas miden qué tan bien se aprende un proceso inventado, no el desempeño clínico real.
 
 ## 3. Decisiones de implementación
+
+### Diagrama del flujo
+```mermaid
+flowchart LR
+  P[Paciente: formulario o chat guiado] -- valida cada dato, sugiere correcciones --> F[Ficha enviada]
+  F --> R[Médico: revisión previa, confirma o corrige]
+  R --> B[validar]
+  B -- falta un obligatorio o fuera de rango --> X[pedir_datos: no se ejecuta el modelo]
+  B -- ok --> C[predecir: RandomForest + SHAP]
+  C --> D[recuperar: RAG restringido al paciente]
+  D -- con LLM --> A[revisar_evidencia: agente con tools y skill]
+  A --> E
+  D -- sin LLM --> E[resumir: plantilla o LLM]
+  E --> V[verificar: probabilidad, clase, citas, faltantes]
+  V --> G[Resumen para revisión + Predicción incorrecta en el panel Clasificador]
+  G --> H[Generar nota nueva: borrador del LLM que el médico edita y guarda en el historial]
+  G --> I[Finalizar consulta y atender al siguiente: no genera ni guarda nota]
+```
+Los nodos de `validar` a `verificar` forman el grafo de LangGraph (`src/graph.py`). Los dos bordes condicionales son
+`validar` (pedir datos o predecir) y `recuperar` (con o sin el nodo del agente). Lo que viene después del resumen son
+acciones del profesional en la interfaz.
+
+### Decisiones
 - **Workflow con un nodo con agente**: el camino (validar → predecir → recuperar → revisar evidencia → resumir →
   verificar) es conocido de antemano, así que se eligió el nivel de agencia más bajo que resuelve el problema. La agencia
   se concentra en un solo punto, donde la evaluación mostró que hacía falta criterio: decidir qué notas son evidencia
@@ -346,7 +369,7 @@ validarla con un lote nuevo de salidas etiquetadas.
 ## 7. Limitaciones
 Datos sintéticos; 24 notas (el retrieval léxico no cubre flexiones: "infiltrado" ≠ "infiltrados"); la consulta del RAG es fija
 y no usa los síntomas de la consulta actual; el formulario no extrae datos de texto libre; no hay monitoreo de drift ni
-calibración de probabilidades; la interfaz y el LLM no tienen autenticación. En el resumen de historia, el
+calibración de probabilidades (la sección 9 describe cómo cerrar el ciclo con los datos que el sistema ya registra); la interfaz y el LLM no tienen autenticación. En el resumen de historia, el
 verificador controla estructura, citas, orden y largo, pero no la fidelidad del contenido (que cada párrafo diga lo mismo
 que la nota citada) ni si una nota quedó en la sección correcta. Para eso haría falta revisión humana o un LLM-as-a-judge.
 La skill se probó con un solo modelo, y todas las notas del paciente entran en el prompt: con historiales largos haría
@@ -388,3 +411,67 @@ historiales largos, codificar las notas pasa a ser el costo dominante y conviene
   del TF-IDF, el lote reindexa todo. Con TF-IDF por paciente el vocabulario depende del conjunto de notas, así que cualquier
   nota nueva invalida el índice de ese paciente: el lote tiene sentido sobre todo con embeddings, donde cada nota se
   codifica de forma independiente.
+
+## 9. Ciclo de vida del modelo: datos validados por humanos, reentrenamiento y drift
+El modelo se entrenó con datos sintéticos. En uso, cada consulta deja en SQLite lo necesario para cerrar el ciclo de
+vida: datos reales revisados por el profesional y su juicio sobre la predicción. Con eso se puede reentrenar el modelo
+y detectar el drift. No está implementado como proceso automático; esta sección describe qué datos ya se registran,
+cómo se usarían y qué falta.
+
+### 9.1 Qué registra el sistema en cada consulta
+| Dato | Dónde | Validado por el profesional |
+|---|---|---|
+| Variables del modelo tal como se usaron | `consultations.datos_json` | Sí: el profesional las revisa y puede corregirlas antes de predecir; las correcciones quedan en `correcciones_json` |
+| Probabilidad y clase estimadas | `consultations.probabilidad`, `clase` | — (es la salida del modelo) |
+| Predicción marcada como incorrecta, con comentario | `reviews` (estado "Predicción marcada como incorrecta"; "Marca deshecha por el profesional" si la retira) | Sí |
+| Nota de la consulta | `clinical_notes` (sección "Revisión del profesional") | Sí: el profesional revisa, edita y decide guardarla |
+| Evidencia usada y decisiones del agente | `consultation_notes`, `rag_json` | — |
+
+### 9.2 Reentrenamiento con etiquetas validadas por humanos
+- **Etiqueta.** En una consulta marcada como incorrecta (cuya última revisión no sea "Marca deshecha"), la etiqueta es
+  la clase opuesta a la estimada: si el modelo dijo positivo y el profesional lo marcó incorrecto, el ejemplo entra
+  como negativo. Las variables son las de `datos_json`, ya revisadas.
+- **El comentario y la nota** no entran al modelo, pero sirven para el análisis de errores: explican por qué el
+  profesional discrepó (por ejemplo, "auscultación normal, sospecho cuadro viral") y permiten agrupar las fallas.
+- **Proceso propuesto:**
+  1. **Exportar** las consultas con predicción y su última revisión (una consulta SQL sobre `consultations` y
+     `reviews`).
+  2. **Curar:** quitar duplicados del mismo paciente y episodio, y revisar los comentarios.
+  3. **Reentrenar** con los datos de entrenamiento más los casos validados, con la misma separación previa de un
+     conjunto de prueba que hoy usa `src/ml.py`.
+  4. **Evaluar antes de reemplazar:** comparar el modelo nuevo con el actual sobre un conjunto de casos validados que
+     ninguno de los dos vio (recall, precisión, F1), repetir el análisis de fairness por subgrupo y correr los casos del
+     flujo.
+  5. **Publicar** el modelo nuevo solo si mejora sin empeorar ningún subgrupo, y guardar su versión.
+- **Cuidados, porque estas etiquetas no son perfectas:**
+  - **No marcar no es confirmar.** Sin una marca de "incorrecta" no se sabe si el profesional estuvo de acuerdo o
+    simplemente no revisó. Tomar esos casos como correctos agrega etiquetas falsas. Hace falta una confirmación
+    explícita, o usar solo los casos con un diagnóstico de seguimiento.
+  - **El juicio en la preconsulta no es un diagnóstico confirmado.** La etiqueta más confiable es la del diagnóstico
+    final (por ejemplo, una radiografía), que el sistema hoy no registra. Las marcas del profesional son etiquetas
+    valiosas pero con ruido.
+  - **Sesgo de selección.** Los casos marcados son justamente los desacuerdos. Entrenar solo con ellos distorsiona la
+    prevalencia, así que tienen que sumarse al resto de los datos, no reemplazarlos.
+  - **Sesgo de automatización.** El profesional ve la predicción antes de juzgarla y puede tender a aceptarla. Eso
+    hace que la tasa de marcas subestime los errores reales.
+  - **Volumen.** Con pocos casos validados, un reentrenamiento puede empeorar el modelo: conviene fijar un mínimo de
+    casos y un conjunto de evaluación propio antes de reemplazarlo.
+
+### 9.3 Detección de drift
+- **Drift de datos** (cambian los pacientes que llegan): comparar periódicamente la distribución de cada variable en
+  las consultas con la del entrenamiento (por ejemplo, con PSI o la prueba de Kolmogorov-Smirnov), además de la
+  proporción de respuestas "No sé" y de mediciones faltantes. Es especialmente relevante acá, porque el entrenamiento es
+  sintético y los primeros datos reales van a ser distintos.
+- **Drift de desempeño** (el modelo empieza a errar más): seguir por período la tasa de predicciones marcadas como
+  incorrectas, separada por clase estimada y por subgrupo (sexo, franja etaria), y el recall y la precisión sobre los
+  casos con etiqueta validada. Un aumento sostenido es la señal para reentrenar con el proceso de 9.2.
+- **Umbrales de alerta:** por ejemplo, un PSI mayor a 0,2 en alguna variable, o una tasa de marcas que duplique la del
+  período de referencia.
+
+### 9.4 Trabajo futuro: qué falta para que el ciclo funcione
+- **Versión del modelo en cada consulta.** Hoy no se guarda con qué modelo se hizo cada predicción; sin eso no se puede
+  comparar el desempeño entre versiones ni atribuir un cambio al drift.
+- **Confirmación explícita y diagnóstico de seguimiento** (ver los cuidados de 9.2).
+- **Un script de exportación y un reporte periódico de drift**, con los indicadores de 9.3.
+- **Calibración de probabilidades.** Antes de usar la probabilidad para alertas o umbrales clínicos, hay que verificar
+  que esté calibrada.

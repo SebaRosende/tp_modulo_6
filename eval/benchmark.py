@@ -6,6 +6,7 @@ Relevancia graduada (2 = episodio de neumonía, 1 = mención del antecedente); e
 import json
 import math
 import sqlite3
+from contextlib import closing
 
 from src import database
 from src.config import ROOT
@@ -34,7 +35,9 @@ def _ciego():
 def cargar_ciego():
     """Inserta los pacientes y notas del conjunto ciego en la base ACTUAL (usar solo con una base temporal)."""
     database.initialize()
-    with sqlite3.connect(database.DB_PATH) as conn:
+    # `with sqlite3.connect(...)` confirma la transacción pero NO cierra la conexión; en Windows un archivo abierto no se
+    # puede borrar, y la base temporal de los tests fallaba al limpiarse (PermissionError). `closing` la cierra.
+    with closing(sqlite3.connect(database.DB_PATH)) as conn, conn:
         for p in _ciego()["pacientes"]:
             conn.execute("INSERT OR REPLACE INTO patients (paciente_id, nombre, sexo, edad) VALUES (?, ?, ?, ?)",
                          (p["paciente_id"], p["nombre"], p["sexo"], p["edad"]))
