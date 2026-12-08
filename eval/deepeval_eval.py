@@ -1,4 +1,4 @@
-"""Evaluación con DeepEval (Clase 5) y calibración del juez contra etiquetas humanas.
+"""Evaluación con DeepEval y calibración del juez contra etiquetas humanas.
 
   python -m eval.deepeval_eval generar     # LLM generador: 15 salidas (5 preconsultas, 6 historias, 4 perturbadas)
                                            # + planilla de etiquetado eval/calibracion/planilla_etiquetado.xlsx
@@ -154,7 +154,7 @@ def _planilla(items):
     ins = wb.active
     ins.title = "Instrucciones"
     texto = [
-        ("Planilla de etiquetado · calibración del LLM juez (Clase 5)", negrita),
+        ("Planilla de etiquetado · calibración del LLM juez", negrita),
         ("Para qué sirve: comparar lo que decide el juez automático (DeepEval) con el criterio de personas. "
          "Un juez no se usa sin compararlo antes con ejemplos etiquetados por personas.", fuente),
         ("Cómo completarla:", negrita),

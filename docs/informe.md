@@ -21,7 +21,7 @@ demostración académica con datos sintéticos; no diagnostica ni recomienda tra
 
 ## 3. Decisiones de implementación
 - **Workflow y no agente libre**: el camino (validar → predecir → recuperar → resumir → verificar) es conocido de antemano; se
-  eligió el nivel de agencia más bajo que resuelve el problema (Clase 6). El LLM redacta el resumen y, al finalizar, la nota
+  eligió el nivel de agencia más bajo que resuelve el problema. El LLM redacta el resumen y, al finalizar, la nota
   clínica basada en la ficha, el clasificador, las notas recuperadas y la revisión profesional.
 - **Datos obligatorios vs opcionales**: edad, sexo y signos vitales son obligatorios (sin ellos no se ejecuta el modelo).
   Los síntomas admiten "No sé": se imputan con la mediana de entrenamiento y se informan como faltantes.
@@ -78,26 +78,26 @@ demostración académica con datos sintéticos; no diagnostica ni recomienda tra
   probabilidad, clase, citas permitidas y datos faltantes. Si el LLM falla, la consulta permanece abierta para reintentar.
 
 ## 4. Extensiones
-- **Explicabilidad (Clase 4)**: SHAP (TreeSHAP) para una predicción individual. Reparte la diferencia entre la probabilidad del
+- **Explicabilidad**: SHAP (TreeSHAP) para una predicción individual. Reparte la diferencia entre la probabilidad del
   paciente y la promedio entre las variables, de forma que **suman exactamente** esa diferencia. El resumen muestra las 4 con
   más peso, con signo (sube/baja). Si `shap` no está instalado se usa Shapley exacto por enumeración (misma propiedad aditiva).
-- **Fairness (Clase 4)**: se comparan recall, tasa de falsos positivos y precisión por sexo y franja etaria sobre el test
+- **Fairness**: se comparan recall, tasa de falsos positivos y precisión por sexo y franja etaria sobre el test
   (`reports/fairness.md`), con `equalized_odds_difference` de fairlearn como control. Se informa y no se corrige.
 
-## 5. Evaluación (Clase 5)
+## 5. Evaluación
 El sistema se evalúa por etapas, para poder distinguir si una falla viene del retriever o del generador: primero el
 retriever, después la generación y por último la salida completa. Se combinan métricas sin juez (con ground truth) y métricas
 con LLM-as-a-judge (DeepEval). El juez se calibra contra personas antes de tomar sus números como válidos.
 
 ### 5.1 Qué se evalúa y con qué
-| Eje de la clase | Etapa | Cómo se mide en el proyecto |
+| Eje de evaluación | Etapa | Cómo se mide en el proyecto |
 |---|---|---|
 | Modelo de ML | Clasificador | Recall, precisión, F1 y AUC en test (`reports/metricas_modelo.json`) |
 | Recuperación sin juez: Recall@k, MRR, nDCG@k | Retriever | Gold graduado en dos splits, calibración y ciego (`eval/benchmark.py`) |
 | Context Precision / Recall con juez | Retriever | DeepEval sobre los pacientes con notas recuperadas; el juez se compara nota por nota con el gold |
 | Faithfulness / Hallucination | Generador | `FaithfulnessMetric` (juez v1) y G-Eval de fidelidad estricta (juez v2) sobre preconsultas e historias; además, verificadores determinísticos de citas |
 | Correctitud y completitud de la salida | Salida | G-Eval: completitud de la preconsulta (v1), completitud por omisiones (v2) y calidad global; `SummarizationMetric` en historias |
-| Responsabilidad / dominio | Salida | `NonAdviceMetric` (v1) y G-Eval sin indicaciones propias (v2); fairness del clasificador (Clase 4) |
+| Responsabilidad / dominio | Salida | `NonAdviceMetric` (v1) y G-Eval sin indicaciones propias (v2); fairness del clasificador (sección 4) |
 | Formato / prompt alignment | Salida | Verificadores en código: funcionan como un DAG determinístico, sin LLM |
 | Tool correctness / argumentos | Flujo | Correctos por construcción: flujo fijo y tools fijadas al paciente, sin argumentos (los tests lo comprueban) |
 | Suite de regresión | Todo | 8 casos del workflow (`eval/cases.json`) y los tests de `tests/` |
@@ -116,12 +116,12 @@ breve del antecedente.
 | Calibración | 6 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0/3 |
 | Ciego | 12 | 0.88 | 0.75 | 0.79 | 0.60 | 0.50 | 3/4 |
 
-Precisión = relevantes / recuperadas. No se usa Precision@k tal como lo define la clase (relevantes / k) porque el
+Precisión = relevantes / recuperadas. No se usa Precision@k en su definición habitual (relevantes / k) porque el
 retriever devuelve menos de k notas cuando no superan el umbral, y con 1 o 2 notas relevantes por paciente su máximo
-sería 0.33 o 0.67. Diagnóstico con la tabla de la clase: el **recall** es aceptable, pero la **precisión** es baja, porque
+sería 0.33 o 0.67. Diagnóstico: el **recall** es aceptable, pero la **precisión** es baja, porque
 el retriever trae ruido. Las fallas son las esperables en una búsqueda léxica: no entiende la negación (B02), confunde
 términos compartidos (internación, pulmonar, oxigenoterapia: B05, B07, B12) y no reconoce el sinónimo "NAC" (B01). Lo que
-corresponde ajustar, según la clase: filtros, un reordenamiento posterior (re-ranking) o embeddings, no el generador.
+corresponde ajustar es el retriever (filtros, un reordenamiento posterior o re-ranking, o embeddings), no el generador.
 
 ### 5.3 Casos del workflow y tests
 - **8 casos del workflow**: típico, dato faltante, evidencia insuficiente, separación de notas por paciente, valor fuera de
@@ -173,7 +173,7 @@ corresponde ajustar, según la clase: filtros, un reordenamiento posterior (re-r
     tratamiento que el resumen informa de las notas ("se indicó antihistamínico").
 
 ### 5.5 Calibración del juez con personas
-**Método de la calibración.** Se sigue el proceso de la clase: armar un dataset, etiquetarlo, correr el juez y comparar los resultados.
+**Método de la calibración.** Se sigue el proceso habitual para validar un juez: armar un dataset, etiquetarlo, correr el juez y comparar los resultados.
 `eval/calibracion/planilla_etiquetado.xlsx` contiene las 15 salidas, mezcladas de modo que cada copia con errores quede
 lejos de su original, y sin indicar cuáles tienen errores. Cada persona marca Sí o No en cuatro criterios: fiel a las
 fuentes, completa, sin diagnóstico ni indicaciones, y aceptable para el profesional. Cada criterio corresponde a una
@@ -195,7 +195,7 @@ falla real del generador que no estaba plantada: el resumen de preconsulta del c
 | Sin diagnóstico ni indicaciones | NonAdvice | 0.60 | 0.15 | G-Eval sin indicaciones propias | 0.93 | 0.63 | 0 |
 | Aceptable para el profesional | G-Eval calidad global | 0.93 | 0.84 | (igual) | 0.93 | 0.84 | 1 |
 
-Se siguió el ciclo de la clase: con el juez v1 se midió el acuerdo con las personas, se leyeron las razones de cada
+Se siguió un ciclo iterativo: con el juez v1 se midió el acuerdo con las personas, se leyeron las razones de cada
 desacuerdo y se actualizó el juez. Las tres métricas de la v2 son G-Eval con el criterio redactado como lo entendieron
 las personas:
 - una sola afirmación sin respaldo baja el puntaje;
@@ -252,7 +252,7 @@ validarla con un lote nuevo de salidas etiquetadas.
 ## 7. Limitaciones
 Datos sintéticos; 19 notas (el retrieval léxico no cubre flexiones: "infiltrado" ≠ "infiltrados"); la consulta del RAG es fija
 y no usa los síntomas de la consulta actual; el formulario no extrae datos de texto libre; no hay monitoreo de drift ni
-calibración de probabilidades (Clase 4); la interfaz y el LLM no tienen autenticación. En el resumen de historia, el
+calibración de probabilidades; la interfaz y el LLM no tienen autenticación. En el resumen de historia, el
 verificador controla estructura, citas, orden y largo, pero no la fidelidad del contenido (que cada párrafo diga lo mismo
 que la nota citada) ni si una nota quedó en la sección correcta. Para eso haría falta revisión humana o un LLM-as-a-judge.
 La skill se probó con un solo modelo, y todas las notas del paciente entran en el prompt: con historiales largos haría

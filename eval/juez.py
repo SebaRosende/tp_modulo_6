@@ -1,4 +1,4 @@
-"""Modelo juez para DeepEval, separado del generador (riesgo de autopreferencia, Clase 5):
+"""Modelo juez para DeepEval, separado del generador (riesgo de autopreferencia):
 - JUDGE_API_KEY  (obligatoria; puede ser otra cuenta del mismo proveedor)
 - JUDGE_MODEL    (por defecto qwen/qwen3.8-27b: otra familia que el generador gpt-oss)
 - JUDGE_BASE_URL (por defecto LLM_BASE_URL; Groq: https://api.groq.com/openai/v1)
